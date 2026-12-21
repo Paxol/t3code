@@ -259,7 +259,7 @@ export function useTabLabel(tab: LayoutTab): TabLabel {
   }
 }
 
-export function useSurfaceTabLabel(content: LayoutSurfaceContent): TabLabel {
+function useSurfaceTabLabel(content: LayoutSurfaceContent): TabLabel {
   const gt = useGT();
   const { resolvedTheme } = useTheme();
   const surface = useRightPanelStore(

@@ -24,7 +24,3 @@ export function readDraggedTabId(event: DragEvent<HTMLElement>): string | null {
   // Browsers hide drag data until drop; the store knows the tab meanwhile.
   return event.dataTransfer.getData(TAB_MIME) || useTabDragStore.getState().draggingTabId;
 }
-
-export function isTabDragActive(): boolean {
-  return useTabDragStore.getState().draggingTabId !== null;
-}

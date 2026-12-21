@@ -176,7 +176,7 @@ function layoutThreads(layout: LayoutState): ThreadSurfaceSnapshot[] {
   });
 }
 
-export function runSurfaceSync(): void {
+function runSurfaceSync(): void {
   if (syncing) return;
   syncing = true;
   try {

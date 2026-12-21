@@ -24,6 +24,7 @@ import { AppRoot } from "~/AppRoot";
 import "~/components/ChatView";
 import { DraftId, readComposerDraftPrompt, useComposerDraftStore } from "~/composerDraftStore";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
+import { useLayoutStore } from "~/layout/layoutStore";
 import { useRightPanelStore } from "~/rightPanelStore";
 import { getRouter } from "~/router";
 import { buildAskAboutPullRequestHandoff } from "~/components/pullRequest/pullRequestDetail.logic";
@@ -114,6 +115,13 @@ vi.mock(import("~/lib/imageCompression"), async (original) => {
     },
   };
 });
+
+/** The single chat with its right panel and drawer, which these tests cover; panes have their own. */
+function classicPanels(): Disposable {
+  const previous = useLayoutStore.getState().settings;
+  useLayoutStore.getState().setSettings({ enabled: false });
+  return { [Symbol.dispose]: () => useLayoutStore.getState().setSettings(previous) };
+}
 
 it("a new draft does not load its reserved thread before the server lists it", async () => {
   using _environment = installFakeEnvironment([]);
@@ -595,6 +603,7 @@ it("Escape in the empty composer shows Stop as Stopping, like a click", async ()
 });
 
 it("/side sends the draft's attachments and context, and keeps them when it does not start", async () => {
+  using _classic = classicPanels();
   await page.viewport(1400, 900);
   const thread = threadWithHistory("side-attachments", 1);
   let holdFork = false;
@@ -1062,6 +1071,7 @@ it("pastes oversized local files as path chips in full access and keeps the limi
 });
 
 it("opening the right panel keeps the chat on screen", async () => {
+  using _classic = classicPanels();
   const thread = threadWithHistory("thread-panel", 1);
   using _environment = installFakeEnvironment([thread]);
   __setClientSettingsForTests({

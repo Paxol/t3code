@@ -41,7 +41,7 @@ function oneOf<T extends string>(value: unknown, options: readonly T[], fallback
   return options.find((option) => option === value) ?? fallback;
 }
 
-export function decodeLayoutSettings(value: unknown): LayoutSettings {
+function decodeLayoutSettings(value: unknown): LayoutSettings {
   const record = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
   const d = DEFAULT_LAYOUT_SETTINGS;
   return {
@@ -74,7 +74,7 @@ interface LayoutStoreState {
   reset: () => void;
 }
 
-export const LAYOUT_STORAGE_KEY = "t3code:layout:v1";
+const LAYOUT_STORAGE_KEY = "t3code:layout:v1";
 
 export const useLayoutStore = create<LayoutStoreState>()(
   persist(
@@ -109,7 +109,3 @@ export const useLayoutStore = create<LayoutStoreState>()(
     },
   ),
 );
-
-export function useLayoutEnabled(): boolean {
-  return useLayoutStore((state) => state.settings.enabled);
-}

@@ -72,12 +72,12 @@ export type LayoutTabDestination =
   | { kind: "pane"; paneId: string; index?: number }
   | { kind: "split"; paneId: string; side: "left" | "right" | "up" | "down" };
 
-export const LAYOUT_MIN_COLUMN_WIDTH = 0.12;
-export const LAYOUT_MIN_PANE_SIZE = 0.1;
-export const LAYOUT_CLOSED_HISTORY_LIMIT = 30;
+const LAYOUT_MIN_COLUMN_WIDTH = 0.12;
+const LAYOUT_MIN_PANE_SIZE = 0.1;
+const LAYOUT_CLOSED_HISTORY_LIMIT = 30;
 
 let idCounter = 0;
-export function createLayoutId(prefix: string): string {
+function createLayoutId(prefix: string): string {
   idCounter += 1;
   const random = globalThis.crypto
     .getRandomValues(new Uint32Array(1))[0]!
@@ -90,7 +90,7 @@ export function createLauncherContent(context: ThreadRouteTarget | null): Layout
   return { kind: "launcher", id: createLayoutId("launcher"), context };
 }
 
-export function createLayoutTab(content: LayoutTabContent): LayoutTab {
+function createLayoutTab(content: LayoutTabContent): LayoutTab {
   return { id: createLayoutId("tab"), content };
 }
 
@@ -188,14 +188,6 @@ export function selectFocusedTab(state: LayoutState): LayoutTab | null {
   return pane?.tabs.find((tab) => tab.id === pane.activeTabId) ?? null;
 }
 
-/** Tabs drawn right now: the active tab of every pane. */
-export function selectVisibleLayoutTabs(state: LayoutState): LayoutTab[] {
-  return allLayoutPanes(state).flatMap((pane) => {
-    const tab = pane.tabs.find((entry) => entry.id === pane.activeTabId);
-    return tab ? [tab] : [];
-  });
-}
-
 export function findChatTabs(state: LayoutState, key: string): LayoutTabLocation[] {
   return allLayoutPanes(state).flatMap((pane) =>
     pane.tabs.flatMap((tab) =>
@@ -272,7 +264,7 @@ function prune(state: LayoutState, preferFocus?: string | null): LayoutState {
   return { ...next, focusedPaneId: allLayoutPanes(next)[0]?.id ?? null };
 }
 
-export function focusLayoutPane(state: LayoutState, paneId: string): LayoutState {
+function focusLayoutPane(state: LayoutState, paneId: string): LayoutState {
   if (state.focusedPaneId === paneId || !findLayoutPane(state, paneId)) return state;
   return { ...state, focusedPaneId: paneId };
 }
