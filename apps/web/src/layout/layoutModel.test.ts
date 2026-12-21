@@ -20,6 +20,7 @@ import {
   type LayoutState,
   type LayoutTabContent,
 } from "./layoutModel";
+import { showRouteInLayout } from "./layoutRuntime";
 import { syncSurfaceTabs, type ThreadSurfaceSnapshot } from "./surfaceSync";
 
 const environmentId = EnvironmentId.make("local");
@@ -257,5 +258,27 @@ describe("syncSurfaceTabs", () => {
       ["launcher"],
     ]);
     expect(keptPaneId).toBeTruthy();
+  });
+});
+
+describe("showRouteInLayout", () => {
+  const route = (content: LayoutTabContent) => content as never;
+
+  it("puts a thread in the focused chat's place and opens pages beside it", () => {
+    const state = withChat();
+    const switched = showRouteInLayout(state, route(otherChat), route(chat));
+    expect(kinds(switched)).toEqual([[["chat:other"]]]);
+    const withPage = showRouteInLayout(switched, { kind: "pull-requests" }, route(otherChat));
+    expect(kinds(withPage)).toEqual([[["chat:other", "pull-requests"]]]);
+    // Back to a thread while the page is focused: a new tab, the page stays.
+    expect(kinds(showRouteInLayout(withPage, route(chat), { kind: "pull-requests" }))).toEqual([
+      [["chat:other", "pull-requests", "chat:thread"]],
+    ]);
+  });
+
+  it("turns the focused chat blank when the app goes home from it", () => {
+    expect(kinds(showRouteInLayout(withChat(), { kind: "other" }, route(chat)))).toEqual([
+      [["launcher"]],
+    ]);
   });
 });

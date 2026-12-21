@@ -234,7 +234,16 @@ export function showRouteInLayout(
   route: LayoutRouteContent,
   previousRoute: LayoutRouteContent,
 ): LayoutState {
-  if (route.kind === "other") return layout;
+  if (route.kind === "other") {
+    // Home after the shown chat went away (archived, deleted): its focused tab turns blank.
+    if (previousRoute.kind !== "chat") return layout;
+    const focused = selectFocusedTab(layout);
+    return focused &&
+      focused.content.kind === "chat" &&
+      targetKey(focused.content.target) === targetKey(previousRoute.target)
+      ? replaceLayoutTabContent(layout, focused.id, createLauncherContent(null))
+      : layout;
+  }
   const content: LayoutTabContent = route;
   const existing = findLayoutTabByContent(layout, content);
   if (existing) return focusLayoutTab(layout, existing.tab.id);
@@ -255,10 +264,12 @@ export function showRouteInLayout(
     if (promoted) return replaceLayoutTabContent(layout, promoted.id, content);
   }
   const focused = selectFocusedTab(layout);
-  if (focused && (focused.content.kind === "chat" || focused.content.kind === "launcher")) {
-    return replaceLayoutTabContent(layout, focused.id, content);
-  }
-  if (previousRoute.kind === "chat") {
+  // A thread takes the focused chat's place; a page opens beside it.
+  const replaces =
+    focused?.content.kind === "launcher" ||
+    (route.kind === "chat" && focused?.content.kind === "chat");
+  if (focused && replaces) return replaceLayoutTabContent(layout, focused.id, content);
+  if (route.kind === "chat" && previousRoute.kind === "chat") {
     const left = findChatTabs(layout, targetKey(previousRoute.target))[0];
     if (left) return replaceLayoutTabContent(layout, left.tab.id, content);
   }
@@ -360,9 +371,10 @@ export function closeTabFromUser(router: AnyRouter, tabId: string): void {
       useRightPanelStore.getState().closeSurface(content.threadRef, content.surfaceId);
     }
   }
-  if (!wasFocused) return;
   const route = useLiveRouteStore.getState().route;
   const closedLive = routeContentKey(route) === contentRouteKey(content);
+  // The route follows focus; closing the shown chat or page elsewhere still moves it.
+  if (!wasFocused && !closedLive) return;
   const nowFocused = selectFocusedTab(useLayoutStore.getState().layout);
   if (
     nowFocused &&
