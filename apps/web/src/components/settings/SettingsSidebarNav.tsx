@@ -35,6 +35,7 @@ import {
   SmartphoneIcon,
   WrenchIcon,
   XIcon,
+  Columns3Icon,
 } from "lucide-react";
 import { resolveEventKeys } from "@t3tools/shared/keybindings";
 import { useLocation, useNavigate } from "@tanstack/react-router";
@@ -106,6 +107,7 @@ const SETTINGS_SECTION_ICONS: Readonly<
   "/settings/voice": MicIcon,
   "/settings/appearance": PaletteIcon,
   "/settings/chat": MessageSquareTextIcon,
+  "/settings/layout": Columns3Icon,
   "/settings/diffs": FileDiffIcon,
   "/settings/projects": PanelsTopLeftIcon,
   "/settings/keybindings": KeyboardIcon,

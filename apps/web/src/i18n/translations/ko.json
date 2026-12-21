@@ -7838,7 +7838,15 @@
       "plural",
       {
         "other": [
-          ["term", "select", { "cr": "변경 요청", "mr": "병합 요청", "other": "풀 리퀘스트" }],
+          [
+            "term",
+            "select",
+            {
+              "cr": "변경 요청",
+              "mr": "병합 요청",
+              "other": "풀 리퀘스트"
+            }
+          ],
           " ",
           ["count"],
           "개"
@@ -8368,6 +8376,18 @@
   "f61766fb193b1c87": "고정 해제를 실행 취소하지 못했습니다",
   "94a54b6af4ff09a7": "정리를 실행 취소하지 못했습니다",
   "d87195520fdeccd9": "\"이 스레드\"를 삭제할까요?",
+  "7b0aa21dde485b57": "Open",
+  "6f7fef45208ff82b": "Find a thread",
+  "77c0f975e83753fb": "Issues",
+  "c9752351f8f853db": "For this thread",
+  "6b5f2739a98791d8": "Another terminal",
+  "df35f4a0d8db11ec": "Show the thread to open its terminal, diff, files or browser here.",
+  "d3525873a1d4f72a": "New tab",
+  "83ded28c60b8d33d": "Panel",
+  "f9f44ed84766416a": "Panel of another thread",
+  "4c27a83666a4d616": "This draft is gone.",
+  "1bee3406c4c17d82": "Show its thread",
+  "85dce58cc95211df": "Show",
   "73ea724d46b688d0": "사이드바 표시됨",
   "1ed74c01ee24f8c4": "사이드바 숨겨짐",
   "6df8a4887307f8cb": "너무 커서 복사할 수 없습니다.",
@@ -12891,9 +12911,15 @@
   "3e42814d5a07cf27": "연결",
   "2fa87a620c5db1e0": "풀 리퀘스트 연결",
   "d623762e04508b76": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " 님이 ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     "(으)로 병합하려고 합니다"
   ],
   "0c29d9cc83d6b7a4": "관리자 액세스를 저장할 수 없습니다",
@@ -14442,7 +14468,14 @@
   "90084d8fffa782d8": "내가 연결함",
   "d7ed527e069220cf": "이 스레드에서 생성됨",
   "8f6d43742110dd63": "에이전트가 연결함",
-  "a3d03da7c8b9912e": [{ "i": 1, "v": "v" }, " ", "연결됨"],
+  "a3d03da7c8b9912e": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "연결됨"
+  ],
   "3b86a20ad2f01d95": "스택에서 발견됨",
   "edd5611a96a67013": "무시됨",
   "3d6039f3e56f6448": "호스트 상태 대기 중",
@@ -14474,8 +14507,24 @@
   "4b45e056cfaefaf6": "스레드에서 제외",
   "5f029a6440de2840": "연결된 항목을 사용할 수 없음",
   "f4c3f09d10b451b3": "스레드의 환경을 사용할 수 없습니다.",
-  "d2645d42c8609ac7": [["count", "plural", { "other": [["count"], "개 연결됨"] }]],
-  "5b244ccb8a5d771e": [["count", "plural", { "other": [["count"], "개 열림"] }]],
+  "d2645d42c8609ac7": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], "개 연결됨"]
+      }
+    ]
+  ],
+  "5b244ccb8a5d771e": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], "개 열림"]
+      }
+    ]
+  ],
   "106c1bf3308a8c33": "지켜보는 중: 검사가 끝나거나, 누군가 댓글을 달거나, 브랜치가 충돌하면 에이전트가 깨어납니다",
   "15a560968264b0ed": "열기",
   "a4e0e1e0bad3dcd8": "연결된 풀 리퀘스트 없음",
@@ -15122,7 +15171,15 @@
   "e05df18a60c4310e": "공유 정책",
   "1a242d5421628927": "구독한 간격이 도래한 후 백그라운드 작업 실행 여부를 제어합니다.",
   "77fdf9a4e5c0285d": "백그라운드에서 원격 브랜치 상태를 새로 고칩니다.",
-  "f611fca39aa67e8f": [["count", "plural", { "other": "초" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "other": "초"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "제공자 상태 확인 간격",
   "bae66b38e31db722": "제공자 사용 가능 여부, 버전, 인증 상태를 새로 고칩니다. 모델 카탈로그 업데이트는 제공자 업데이트 확인을 따릅니다.",
   "4105164e21ea3baf": "호스트 전원 모니터",
@@ -16674,6 +16731,23 @@
     },
     "에서 추가합니다. 알파 기능으로 변경되거나 동작하지 않을 수 있습니다. T3 Code는 Simlock을 설치하지 않습니다."
   ],
+  "fb9c052e3fb00c50": "New tab in the focused pane (rightPanel.new)",
+  "3babe95141b7a537": "Close the focused tab (rightPanel.close)",
+  "921cd73fb9e8468d": "Reopen the last closed tab (view.reopenClosed)",
+  "f12d5811dfdec073": "New pane to the right",
+  "ce6c1f4b7867cd51": "Split the focused pane down",
+  "e92a6b601969015f": "Next or previous tab in the pane",
+  "717e4cf01f844411": "Next or previous pane",
+  "91be69b9b84ec69a": "Show or hide the thread's terminal tab",
+  "a27327c45657650b": "Show or hide the thread's side pane tabs",
+  "3e82e5e79c7b39ef": "New thread in the focused tab",
+  "29117ffa9a329f69": "Panes",
+  "edb46a6fd8b14409": "Show the chat, its terminal, diff, files, browser, pull requests and issues as tabs in panes. Off, the terminal is a drawer under the chat and the rest share the right panel. Saved on this device.",
+  "7ab21e75af58e164": "Reset tabbed panes to default",
+  "6585dd83790ca79f": "Tabbed panes",
+  "7c3ddeb94c4f905f": "What a thread opens with when it fills an empty window.",
+  "03e10aacd18813cd": "Reset default panes to default",
+  "f25834eb45b9e6df": "Default panes",
   "3836976622328d61": "이곳의 에이전트가 그곳에서 할 수 있는 작업",
   "b20c269e7ad96f42": "에이전트는 그곳에서 이곳의 자체 모드보다 더 많은 액세스 권한을 얻지 않습니다. 전체 액세스 미만이면 이 링크가 시작한 스레드만 변경할 수 있으며, 해당 머신 자체의 스레드, 프로젝트, 설정은 변경할 수 없습니다.",
   "3aea27773d2ebc38": "다른 주소…",
@@ -20144,7 +20218,30 @@
   "a1b1741582304d10": "이 프로젝트에는 이 환경의 체크아웃이 없습니다.",
   "0ece23c84a555473": "이 체크아웃의 환경은 더 이상 사용할 수 없습니다.",
   "236a3358c0e50ed0": "일반",
+  "c68cec0232ee1b47": "Layout",
   "009cca2f3dd7fb4d": "채팅",
+  "b9d14e80416aa26a": "Chat and terminal",
+  "58783b5269e34670": "Chat and side pane",
+  "05ca4a0964ac94ed": "Where the thread's terminal opens.",
+  "795dc1fe1de72a8a": "Reset terminal placement to default",
+  "29b247a74abb4b18": "Terminal opens",
+  "2242c8859f9e6043": "Below the chat",
+  "47e9d32d20efb4a0": "As a tab beside the chat",
+  "186643de2807e5e8": "In a new column",
+  "50c0a12ed0dc0da1": "Where diffs, files, the browser, pull requests and devices open.",
+  "f9ed43a04212b5e0": "Reset side pane placement to default",
+  "ea8c9c0f9cb4c619": "Side pane opens",
+  "d406d004503223da": "Beside the chat",
+  "020a325c00578d99": "As tabs beside the chat",
+  "257b1b998d2dbcbf": "In the last column",
+  "f02fcaadcc2d6ca9": "Where a new tab (Ctrl+T) goes in its pane.",
+  "0901f27281812d4a": "Reset new tab position to default",
+  "8e87cd97a3fc4e07": "New tabs open",
+  "a55cd18e9d95d220": "After the current tab",
+  "7ec43ae3f1cb183c": "At the end",
+  "915283dfae481e1c": "Close every tab and pane on this device. Threads and their panels are kept.",
+  "b35f3e01cce70c76": "Reset",
+  "6fd8b0f580e69288": "Shortcuts",
   "057b5e3a90013be0": "변경 사항 및 풀 리퀘스트",
   "6cc80e231e32f6d3": "단축키",
   "c1d65ff684515b18": "예약된 작업",
@@ -20163,6 +20260,13 @@
   "b35682794f0edef1": "연결",
   "b9ffed6cd6a28aed": [["label"], " 계정 및 토큰"],
   "867dca6444e71536": [["label"], " 자격 증명"],
+  "a12e7c18e251f562": "tabs panes columns split workspace layout drawer right panel",
+  "c266d010b499a52a": "layout template terminal side pane new window",
+  "6d4550b671b22c6d": "terminal drawer below column tab placement",
+  "acf348078f7b318e": "diff files browser pull request right panel beside column tab placement",
+  "90b6df0de65c6522": "new tab position after current end",
+  "8d072963b1de2e35": "Reset layout",
+  "cc199fa9563254ff": "close all tabs panes clear layout",
   "02c2801b9dccd002": "모든 로컬 파일 커밋하지 않은 변경 사항 편집된 추적 파일 무시된 env 빌드 출력 정리",
   "12c1de79bb31a6e0": "저장 공간 정리 지금 실행 결과 보고서 제거됨 유지됨 실패",
   "97338960aeefa5d8": "워크트리 정리",
@@ -22381,8 +22485,24 @@
   "f98a3eced4876b0c": "취미와 생활",
   "99787fcc8906b220": "이모지",
   "9f218771174cc38d": "모노그램",
-  "d181b3bad4079daa": [["count", "plural", { "other": ["T3 피드백 ", ["count"], "건을 작성함"] }]],
-  "e7c9da1231bedb7a": [["count", "plural", { "other": ["T3 피드백 ", ["count"], "건 작성 시도"] }]],
+  "d181b3bad4079daa": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 피드백 ", ["count"], "건을 작성함"]
+      }
+    ]
+  ],
+  "e7c9da1231bedb7a": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 피드백 ", ["count"], "건 작성 시도"]
+      }
+    ]
+  ],
   "99d5c1ebf7b55fa5": [
     [
       "status",
@@ -22397,8 +22517,24 @@
       }
     ]
   ],
-  "7691b8f075264bbf": [["count", "plural", { "other": ["T3 도구 ", ["count"], "회 검색함"] }]],
-  "8da6d26f2524bdc3": [["count", "plural", { "other": ["T3 도구 검색 ", ["count"], "회 시도"] }]],
+  "7691b8f075264bbf": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 도구 ", ["count"], "회 검색함"]
+      }
+    ]
+  ],
+  "8da6d26f2524bdc3": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 도구 검색 ", ["count"], "회 시도"]
+      }
+    ]
+  ],
   "0bbbf11cb77ddc50": [
     [
       "status",
@@ -22472,8 +22608,21 @@
   "a0a40e4f3b7652dd": [["label"], " 항목"],
   "6bfbb7478e35f0f6": "사전",
   "08af79b31299d04c": [
-    { "t": "span", "i": 2, "c": [{ "i": 3, "v": "v" }, "을(를) 통한 "] },
-    { "i": 1, "v": "v" }
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        {
+          "i": 3,
+          "v": "v"
+        },
+        "을(를) 통한 "
+      ]
+    },
+    {
+      "i": 1,
+      "v": "v"
+    }
   ],
   "1d39176684bf17b3": "스킬 지침을 삽입하지 못했습니다. 완전하고 읽을 수 있는 로컬 스킬 파일을 선택하세요.",
   "c626556267b04869": "받아쓰기 내용이 전송되지 않았습니다. 원래 초안에서 키를 안전하게 저장하거나 삭제한 후 다시 보내세요.",
@@ -22496,11 +22645,21 @@
     " 소유자 설정을 따릅니다."
   ],
   "a21254b9f28477f8": [["repository"], "에 대한 ", ["label"], " 계정"],
-  "ee6b90e6f14ca6b5": ["기본값(", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "기본값(",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "기본값",
   "9074ac3bf0bf490a": [
     "이 로그인이 더 이상 로그인되어 있지 않아 ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     "은(는) 기본 계정을 사용합니다."
   ],
   "4e1b110c75783939": "재정의 해제",

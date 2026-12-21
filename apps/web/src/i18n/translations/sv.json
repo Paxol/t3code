@@ -8340,7 +8340,11 @@
           [
             "term",
             "select",
-            { "cr": "ändringsbegäran", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "ändringsbegäran",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8349,7 +8353,11 @@
           [
             "term",
             "select",
-            { "cr": "ändringsbegäranden", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "ändringsbegäranden",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -8911,6 +8919,18 @@
   "f61766fb193b1c87": "Det gick inte att ångra lossningen",
   "94a54b6af4ff09a7": "Det gick inte att ångra markeringen som klar",
   "d87195520fdeccd9": "Ta bort tråden ”den här tråden”?",
+  "7b0aa21dde485b57": "Open",
+  "6f7fef45208ff82b": "Find a thread",
+  "77c0f975e83753fb": "Issues",
+  "c9752351f8f853db": "For this thread",
+  "6b5f2739a98791d8": "Another terminal",
+  "df35f4a0d8db11ec": "Show the thread to open its terminal, diff, files or browser here.",
+  "d3525873a1d4f72a": "New tab",
+  "83ded28c60b8d33d": "Panel",
+  "f9f44ed84766416a": "Panel of another thread",
+  "4c27a83666a4d616": "This draft is gone.",
+  "1bee3406c4c17d82": "Show its thread",
+  "85dce58cc95211df": "Show",
   "73ea724d46b688d0": "Sidofältet visas",
   "1ed74c01ee24f8c4": "Sidofältet är dolt",
   "6df8a4887307f8cb": "För stor för att kopiera.",
@@ -13565,7 +13585,17 @@
   "ec4bf0bce12d6b9c": "Länkar...",
   "3e42814d5a07cf27": "Länka",
   "2fa87a620c5db1e0": "Länka pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " vill merga in i ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " vill merga in i ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Kunde inte spara underhållaråtkomst",
   "0132728080519974": [
     "Kunde inte kopiera länken till ",
@@ -15223,7 +15253,14 @@
   "90084d8fffa782d8": "Länkad av dig",
   "d7ed527e069220cf": "Skapad från den här tråden",
   "8f6d43742110dd63": "Länkad av agenten",
-  "a3d03da7c8b9912e": ["länkad", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "länkad",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Hittad i stacken",
   "edd5611a96a67013": "Avfärdad",
   "3d6039f3e56f6448": "Väntar på värdens status",
@@ -15255,10 +15292,24 @@
   "5f029a6440de2840": "Länkade objekt är inte tillgängliga",
   "f4c3f09d10b451b3": "Trådens miljö är inte tillgänglig.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " länkad"], "other": [["count"], " länkade"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " länkad"],
+        "other": [["count"], " länkade"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " öppen"], "other": [["count"], " öppna"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " öppen"],
+        "other": [["count"], " öppna"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Bevakar: agenten vaknar när kontrollerna är klara, någon kommenterar eller grenen får konflikter",
   "15a560968264b0ed": "Öppna",
@@ -15940,7 +15991,16 @@
   "e05df18a60c4310e": "Delad policy",
   "1a242d5421628927": "Styr om bakgrundsarbete får köras efter att ett prenumererat intervall har utlösts.",
   "77fdf9a4e5c0285d": "Uppdatera status för fjärrgrenar i bakgrunden.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "sekund", "other": "sekunder" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "sekund",
+        "other": "sekunder"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervall för leverantörshälsa",
   "bae66b38e31db722": "Uppdatera leverantörernas tillgänglighet, versioner och autentiseringsstatus. Uppdateringar av modellkatalogen följer leverantörens uppdateringskontroller.",
   "4105164e21ea3baf": "Strömövervakning av värd",
@@ -17529,6 +17589,23 @@
     },
     ". En alfaversion som kan ändras eller sluta fungera. T3 Code installerar aldrig Simlock."
   ],
+  "fb9c052e3fb00c50": "New tab in the focused pane (rightPanel.new)",
+  "3babe95141b7a537": "Close the focused tab (rightPanel.close)",
+  "921cd73fb9e8468d": "Reopen the last closed tab (view.reopenClosed)",
+  "f12d5811dfdec073": "New pane to the right",
+  "ce6c1f4b7867cd51": "Split the focused pane down",
+  "e92a6b601969015f": "Next or previous tab in the pane",
+  "717e4cf01f844411": "Next or previous pane",
+  "91be69b9b84ec69a": "Show or hide the thread's terminal tab",
+  "a27327c45657650b": "Show or hide the thread's side pane tabs",
+  "3e82e5e79c7b39ef": "New thread in the focused tab",
+  "29117ffa9a329f69": "Panes",
+  "edb46a6fd8b14409": "Show the chat, its terminal, diff, files, browser, pull requests and issues as tabs in panes. Off, the terminal is a drawer under the chat and the rest share the right panel. Saved on this device.",
+  "7ab21e75af58e164": "Reset tabbed panes to default",
+  "6585dd83790ca79f": "Tabbed panes",
+  "7c3ddeb94c4f905f": "What a thread opens with when it fills an empty window.",
+  "03e10aacd18813cd": "Reset default panes to default",
+  "f25834eb45b9e6df": "Default panes",
   "3836976622328d61": "Vad agenter här får göra där",
   "b20c269e7ad96f42": "En agent får aldrig mer åtkomst där än sitt eget läge här. Utan full åtkomst kan den bara ändra trådar som den här länken startade, inte den datorns egna trådar, projekt eller inställningar.",
   "3aea27773d2ebc38": "En annan adress…",
@@ -21080,7 +21157,30 @@
   "a1b1741582304d10": "Projektet har ingen utcheckning i den här miljön.",
   "0ece23c84a555473": "Utcheckningens miljö är inte längre tillgänglig.",
   "236a3358c0e50ed0": "Allmänt",
+  "c68cec0232ee1b47": "Layout",
   "009cca2f3dd7fb4d": "Chatt",
+  "b9d14e80416aa26a": "Chat and terminal",
+  "58783b5269e34670": "Chat and side pane",
+  "05ca4a0964ac94ed": "Where the thread's terminal opens.",
+  "795dc1fe1de72a8a": "Reset terminal placement to default",
+  "29b247a74abb4b18": "Terminal opens",
+  "2242c8859f9e6043": "Below the chat",
+  "47e9d32d20efb4a0": "As a tab beside the chat",
+  "186643de2807e5e8": "In a new column",
+  "50c0a12ed0dc0da1": "Where diffs, files, the browser, pull requests and devices open.",
+  "f9ed43a04212b5e0": "Reset side pane placement to default",
+  "ea8c9c0f9cb4c619": "Side pane opens",
+  "d406d004503223da": "Beside the chat",
+  "020a325c00578d99": "As tabs beside the chat",
+  "257b1b998d2dbcbf": "In the last column",
+  "f02fcaadcc2d6ca9": "Where a new tab (Ctrl+T) goes in its pane.",
+  "0901f27281812d4a": "Reset new tab position to default",
+  "8e87cd97a3fc4e07": "New tabs open",
+  "a55cd18e9d95d220": "After the current tab",
+  "7ec43ae3f1cb183c": "At the end",
+  "915283dfae481e1c": "Close every tab and pane on this device. Threads and their panels are kept.",
+  "b35f3e01cce70c76": "Reset",
+  "6fd8b0f580e69288": "Shortcuts",
   "057b5e3a90013be0": "Diffar och pull requests",
   "6cc80e231e32f6d3": "Kortkommandon",
   "c1d65ff684515b18": "Schemalagda uppgifter",
@@ -21099,6 +21199,13 @@
   "b35682794f0edef1": "Anslutningar",
   "b9ffed6cd6a28aed": [["label"], "-konton och token"],
   "867dca6444e71536": ["Autentiseringsuppgifter för ", ["label"]],
+  "a12e7c18e251f562": "tabs panes columns split workspace layout drawer right panel",
+  "c266d010b499a52a": "layout template terminal side pane new window",
+  "6d4550b671b22c6d": "terminal drawer below column tab placement",
+  "acf348078f7b318e": "diff files browser pull request right panel beside column tab placement",
+  "90b6df0de65c6522": "new tab position after current end",
+  "8d072963b1de2e35": "Reset layout",
+  "cc199fa9563254ff": "close all tabs panes clear layout",
   "02c2801b9dccd002": "alla lokala filer ocommittade ändringar redigerade spårade filer ignorerade env byggutdata rensning uncommitted cleanup",
   "12c1de79bb31a6e0": "lagring rensning kör nu resultat rapport borttagna behållna misslyckade storage cleanup",
   "97338960aeefa5d8": "Rensning av worktrees",
@@ -23560,8 +23667,21 @@
   "a0a40e4f3b7652dd": ["Poster i ", ["label"]],
   "6bfbb7478e35f0f6": "ordlistan",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" via ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " via ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Det gick inte att infoga färdighetens instruktioner. Välj en fullständig, läsbar lokal färdighetsfil.",
   "c626556267b04869": "Dikteringen skickades inte. Spara nycklarna säkert eller ta bort dem från det ursprungliga utkastet och skicka igen.",
@@ -23585,11 +23705,21 @@
     " i inställningarna för versionshantering."
   ],
   "a21254b9f28477f8": [["label"], "-konto för ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Standard (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Standard (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Standard",
   "9074ac3bf0bf490a": [
     "Den här inloggningen är inte längre inloggad, så ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " använder standardkontot."
   ],
   "4e1b110c75783939": "Ta bort åsidosättning",

@@ -24,6 +24,7 @@ export type SettingsPath =
   | "/settings/voice"
   | "/settings/appearance"
   | "/settings/chat"
+  | "/settings/layout"
   | "/settings/diffs"
   | "/settings/keybindings"
   | "/settings/snap-shot"
@@ -107,6 +108,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/general": msg("General"),
   "/settings/appearance": msg("Appearance"),
   "/settings/chat": msg("Chat"),
+  "/settings/layout": msg("Layout"),
   "/settings/diffs": msg("Diffs & pull requests"),
   "/settings/keybindings": msg("Keybindings"),
   "/settings/snap-shot": msg("SnapShots"),
@@ -150,6 +152,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
       "/settings/general",
       "/settings/appearance",
       "/settings/chat",
+      "/settings/layout",
       "/settings/diffs",
       "/settings/keybindings",
       "/settings/voice",
@@ -273,6 +276,42 @@ const SOURCE_CONTROL_HOST_TERMS = sourceControlClients.definitions
   .join(" ");
 
 const SETTINGS_SEARCH_ITEMS = [
+  {
+    id: "layout-panes",
+    title: msg("Tabbed panes"),
+    to: "/settings/layout",
+    searchTerms: [msg("tabs panes columns split workspace layout drawer right panel")],
+  },
+  {
+    id: "layout-default-panes",
+    title: msg("Default panes"),
+    to: "/settings/layout",
+    searchTerms: [msg("layout template terminal side pane new window")],
+  },
+  {
+    id: "layout-terminal-placement",
+    title: msg("Terminal opens"),
+    to: "/settings/layout",
+    searchTerms: [msg("terminal drawer below column tab placement")],
+  },
+  {
+    id: "layout-side-pane-placement",
+    title: msg("Side pane opens"),
+    to: "/settings/layout",
+    searchTerms: [msg("diff files browser pull request right panel beside column tab placement")],
+  },
+  {
+    id: "layout-new-tab-position",
+    title: msg("New tabs open"),
+    to: "/settings/layout",
+    searchTerms: [msg("new tab position after current end")],
+  },
+  {
+    id: "layout-reset",
+    title: msg("Reset layout"),
+    to: "/settings/layout",
+    searchTerms: [msg("close all tabs panes clear layout")],
+  },
   {
     id: "storage-worktree-keep-when",
     targetId: "storage-worktrees",
@@ -1750,6 +1789,7 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/voice": null,
   "/settings/appearance": null,
   "/settings/chat": null,
+  "/settings/layout": null,
   "/settings/diffs": null,
   "/settings/snap-shot": null,
   "/settings/keybindings": null,

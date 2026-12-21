@@ -8449,7 +8449,11 @@
           [
             "term",
             "select",
-            { "cr": "demande de modification", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "demande de modification",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8458,7 +8462,11 @@
           [
             "term",
             "select",
-            { "cr": "demandes de modification", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "demandes de modification",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -9014,6 +9022,18 @@
   "f61766fb193b1c87": "Échec de l’annulation du désépinglage",
   "94a54b6af4ff09a7": "Échec de l’annulation de la clôture",
   "d87195520fdeccd9": "Supprimer le fil « ce fil » ?",
+  "7b0aa21dde485b57": "Open",
+  "6f7fef45208ff82b": "Find a thread",
+  "77c0f975e83753fb": "Issues",
+  "c9752351f8f853db": "For this thread",
+  "6b5f2739a98791d8": "Another terminal",
+  "df35f4a0d8db11ec": "Show the thread to open its terminal, diff, files or browser here.",
+  "d3525873a1d4f72a": "New tab",
+  "83ded28c60b8d33d": "Panel",
+  "f9f44ed84766416a": "Panel of another thread",
+  "4c27a83666a4d616": "This draft is gone.",
+  "1bee3406c4c17d82": "Show its thread",
+  "85dce58cc95211df": "Show",
   "73ea724d46b688d0": "Barre latérale affichée",
   "1ed74c01ee24f8c4": "Barre latérale masquée",
   "6df8a4887307f8cb": "Trop volumineux pour être copié.",
@@ -13705,7 +13725,17 @@
   "ec4bf0bce12d6b9c": "Association...",
   "3e42814d5a07cf27": "Associer",
   "2fa87a620c5db1e0": "Associer une pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " veut fusionner dans ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " veut fusionner dans ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Impossible d’enregistrer l’accès des mainteneurs",
   "0132728080519974": [
     "Impossible de copier le lien de la ",
@@ -15364,7 +15394,14 @@
   "90084d8fffa782d8": "Associée par vous",
   "d7ed527e069220cf": "Créée depuis ce fil",
   "8f6d43742110dd63": "Associée par l’agent",
-  "a3d03da7c8b9912e": ["associée", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "associée",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Trouvée dans la pile",
   "edd5611a96a67013": "Écartée",
   "3d6039f3e56f6448": "En attente de l’état de l’hôte",
@@ -15397,10 +15434,24 @@
   "5f029a6440de2840": "Éléments associés indisponibles",
   "f4c3f09d10b451b3": "L’environnement du fil n’est pas disponible.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " associée"], "other": [["count"], " associées"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " associée"],
+        "other": [["count"], " associées"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " ouverte"], "other": [["count"], " ouvertes"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " ouverte"],
+        "other": [["count"], " ouvertes"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Surveillance : l’agent se réveille quand les checks se terminent, que quelqu’un commente ou que la branche entre en conflit",
   "15a560968264b0ed": "Ouvrir",
@@ -16096,7 +16147,16 @@
   "e05df18a60c4310e": "Politique partagée",
   "1a242d5421628927": "Détermine si le travail en arrière-plan peut s’exécuter après le déclenchement d’un intervalle abonné.",
   "77fdf9a4e5c0285d": "Actualiser l’état des branches distantes en arrière-plan.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "seconde", "other": "secondes" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "seconde",
+        "other": "secondes"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalle de santé des fournisseurs",
   "bae66b38e31db722": "Actualise la disponibilité, les versions et l’état d’authentification des fournisseurs. Les mises à jour du catalogue de modèles suivent les vérifications de mise à jour des fournisseurs.",
   "4105164e21ea3baf": "Moniteur d’alimentation de l’hôte",
@@ -17711,6 +17771,23 @@
     },
     ". Une version alpha susceptible de changer ou de casser. T3 Code n’installe jamais Simlock."
   ],
+  "fb9c052e3fb00c50": "New tab in the focused pane (rightPanel.new)",
+  "3babe95141b7a537": "Close the focused tab (rightPanel.close)",
+  "921cd73fb9e8468d": "Reopen the last closed tab (view.reopenClosed)",
+  "f12d5811dfdec073": "New pane to the right",
+  "ce6c1f4b7867cd51": "Split the focused pane down",
+  "e92a6b601969015f": "Next or previous tab in the pane",
+  "717e4cf01f844411": "Next or previous pane",
+  "91be69b9b84ec69a": "Show or hide the thread's terminal tab",
+  "a27327c45657650b": "Show or hide the thread's side pane tabs",
+  "3e82e5e79c7b39ef": "New thread in the focused tab",
+  "29117ffa9a329f69": "Panes",
+  "edb46a6fd8b14409": "Show the chat, its terminal, diff, files, browser, pull requests and issues as tabs in panes. Off, the terminal is a drawer under the chat and the rest share the right panel. Saved on this device.",
+  "7ab21e75af58e164": "Reset tabbed panes to default",
+  "6585dd83790ca79f": "Tabbed panes",
+  "7c3ddeb94c4f905f": "What a thread opens with when it fills an empty window.",
+  "03e10aacd18813cd": "Reset default panes to default",
+  "f25834eb45b9e6df": "Default panes",
   "3836976622328d61": "Ce que les agents d’ici peuvent faire là-bas",
   "b20c269e7ad96f42": "Un agent n’a jamais plus d’accès là-bas que son propre mode ici. Sans accès complet, il ne peut modifier que les fils lancés par cette association, pas les fils, projets ou paramètres propres à cette machine.",
   "3aea27773d2ebc38": "Autre adresse…",
@@ -21310,7 +21387,30 @@
   "a1b1741582304d10": "Ce projet n’a pas de checkout dans cet environnement.",
   "0ece23c84a555473": "L’environnement de ce checkout n’est plus disponible.",
   "236a3358c0e50ed0": "Général",
+  "c68cec0232ee1b47": "Layout",
   "009cca2f3dd7fb4d": "Discussion",
+  "b9d14e80416aa26a": "Chat and terminal",
+  "58783b5269e34670": "Chat and side pane",
+  "05ca4a0964ac94ed": "Where the thread's terminal opens.",
+  "795dc1fe1de72a8a": "Reset terminal placement to default",
+  "29b247a74abb4b18": "Terminal opens",
+  "2242c8859f9e6043": "Below the chat",
+  "47e9d32d20efb4a0": "As a tab beside the chat",
+  "186643de2807e5e8": "In a new column",
+  "50c0a12ed0dc0da1": "Where diffs, files, the browser, pull requests and devices open.",
+  "f9ed43a04212b5e0": "Reset side pane placement to default",
+  "ea8c9c0f9cb4c619": "Side pane opens",
+  "d406d004503223da": "Beside the chat",
+  "020a325c00578d99": "As tabs beside the chat",
+  "257b1b998d2dbcbf": "In the last column",
+  "f02fcaadcc2d6ca9": "Where a new tab (Ctrl+T) goes in its pane.",
+  "0901f27281812d4a": "Reset new tab position to default",
+  "8e87cd97a3fc4e07": "New tabs open",
+  "a55cd18e9d95d220": "After the current tab",
+  "7ec43ae3f1cb183c": "At the end",
+  "915283dfae481e1c": "Close every tab and pane on this device. Threads and their panels are kept.",
+  "b35f3e01cce70c76": "Reset",
+  "6fd8b0f580e69288": "Shortcuts",
   "057b5e3a90013be0": "Diffs et pull requests",
   "6cc80e231e32f6d3": "Raccourcis clavier",
   "c1d65ff684515b18": "Tâches planifiées",
@@ -21329,6 +21429,13 @@
   "b35682794f0edef1": "Connexions",
   "b9ffed6cd6a28aed": ["Comptes et jeton ", ["label"]],
   "867dca6444e71536": ["Identifiants ", ["label"]],
+  "a12e7c18e251f562": "tabs panes columns split workspace layout drawer right panel",
+  "c266d010b499a52a": "layout template terminal side pane new window",
+  "6d4550b671b22c6d": "terminal drawer below column tab placement",
+  "acf348078f7b318e": "diff files browser pull request right panel beside column tab placement",
+  "90b6df0de65c6522": "new tab position after current end",
+  "8d072963b1de2e35": "Reset layout",
+  "cc199fa9563254ff": "close all tabs panes clear layout",
   "02c2801b9dccd002": "tous fichiers locaux modifications non commitées fichiers suivis modifiés ignorés env sortie de build nettoyage",
   "12c1de79bb31a6e0": "stockage nettoyage exécuter maintenant résultats rapport supprimés conservés échecs",
   "97338960aeefa5d8": "Nettoyage des worktrees",
@@ -23835,8 +23942,21 @@
   "a0a40e4f3b7652dd": ["Entrées du ", ["label"]],
   "6bfbb7478e35f0f6": "dictionnaire",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" via ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " via ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Impossible d'insérer les instructions de la compétence. Choisissez un fichier de compétence local complet et lisible.",
   "c626556267b04869": "La dictée n’a pas été envoyée. Sécurisez ou retirez les clés du brouillon d’origine, puis renvoyez-le.",
@@ -23860,11 +23980,21 @@
     " dans les réglages de Gestion de versions."
   ],
   "a21254b9f28477f8": ["Compte ", ["label"], " pour ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Par défaut (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Par défaut (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Par défaut",
   "9074ac3bf0bf490a": [
     "Cet identifiant n’est plus connecté, ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " utilise donc le compte par défaut."
   ],
   "4e1b110c75783939": "Supprimer le remplacement",

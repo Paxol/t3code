@@ -8473,6 +8473,18 @@
   "f61766fb193b1c87": "ピン留め解除を元に戻せませんでした",
   "94a54b6af4ff09a7": "対応済みを元に戻せませんでした",
   "d87195520fdeccd9": "スレッド「このスレッド」を削除しますか？",
+  "7b0aa21dde485b57": "Open",
+  "6f7fef45208ff82b": "Find a thread",
+  "77c0f975e83753fb": "Issues",
+  "c9752351f8f853db": "For this thread",
+  "6b5f2739a98791d8": "Another terminal",
+  "df35f4a0d8db11ec": "Show the thread to open its terminal, diff, files or browser here.",
+  "d3525873a1d4f72a": "New tab",
+  "83ded28c60b8d33d": "Panel",
+  "f9f44ed84766416a": "Panel of another thread",
+  "4c27a83666a4d616": "This draft is gone.",
+  "1bee3406c4c17d82": "Show its thread",
+  "85dce58cc95211df": "Show",
   "73ea724d46b688d0": "サイドバーを表示しました",
   "1ed74c01ee24f8c4": "サイドバーを非表示にしました",
   "6df8a4887307f8cb": "大きすぎてコピーできません。",
@@ -13060,9 +13072,15 @@
   "3e42814d5a07cf27": "リンク",
   "2fa87a620c5db1e0": "プルリクエストをリンク",
   "d623762e04508b76": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " が ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     " へのマージを希望しています"
   ],
   "0c29d9cc83d6b7a4": "メンテナーのアクセス設定を保存できませんでした",
@@ -14523,7 +14541,14 @@
   "90084d8fffa782d8": "あなたがリンク",
   "d7ed527e069220cf": "このスレッドから作成",
   "8f6d43742110dd63": "エージェントがリンク",
-  "a3d03da7c8b9912e": [{ "i": 1, "v": "v" }, " ", "にリンク"],
+  "a3d03da7c8b9912e": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "にリンク"
+  ],
   "3b86a20ad2f01d95": "スタックで検出",
   "edd5611a96a67013": "除外済み",
   "3d6039f3e56f6448": "ホストの状態を待っています",
@@ -14555,8 +14580,24 @@
   "4b45e056cfaefaf6": "スレッドから除外",
   "5f029a6440de2840": "リンクされた項目を利用できません",
   "f4c3f09d10b451b3": "スレッドの環境を利用できません。",
-  "d2645d42c8609ac7": [["count", "plural", { "other": [["count"], " 件リンク済み"] }]],
-  "5b244ccb8a5d771e": [["count", "plural", { "other": [["count"], " 件オープン"] }]],
+  "d2645d42c8609ac7": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件リンク済み"]
+      }
+    ]
+  ],
+  "5b244ccb8a5d771e": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件オープン"]
+      }
+    ]
+  ],
   "106c1bf3308a8c33": "監視中: チェックの完了、コメントの追加、ブランチの競合が発生するとエージェントが起動します",
   "15a560968264b0ed": "開く",
   "a4e0e1e0bad3dcd8": "リンクされたプルリクエストはありません",
@@ -15210,7 +15251,15 @@
   "e05df18a60c4310e": "共有ポリシー",
   "1a242d5421628927": "購読した間隔が経過した後に、バックグラウンド作業を実行してよいかを制御します。",
   "77fdf9a4e5c0285d": "リモートブランチの状態をバックグラウンドで更新します。",
-  "f611fca39aa67e8f": [["count", "plural", { "other": "秒" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "other": "秒"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "プロバイダーの状態確認の間隔",
   "bae66b38e31db722": "プロバイダーの利用可否、バージョン、認証状態を更新します。モデルカタログの更新はプロバイダーの更新確認に従います。",
   "4105164e21ea3baf": "ホストの電源モニター",
@@ -16783,6 +16832,23 @@
     " ",
     "プールからシミュレーターとエミュレーターを借りられるようにします。アルファ版のため、変更されたり動作しなくなったりする可能性があります。T3 Code が Simlock をインストールすることはありません。"
   ],
+  "fb9c052e3fb00c50": "New tab in the focused pane (rightPanel.new)",
+  "3babe95141b7a537": "Close the focused tab (rightPanel.close)",
+  "921cd73fb9e8468d": "Reopen the last closed tab (view.reopenClosed)",
+  "f12d5811dfdec073": "New pane to the right",
+  "ce6c1f4b7867cd51": "Split the focused pane down",
+  "e92a6b601969015f": "Next or previous tab in the pane",
+  "717e4cf01f844411": "Next or previous pane",
+  "91be69b9b84ec69a": "Show or hide the thread's terminal tab",
+  "a27327c45657650b": "Show or hide the thread's side pane tabs",
+  "3e82e5e79c7b39ef": "New thread in the focused tab",
+  "29117ffa9a329f69": "Panes",
+  "edb46a6fd8b14409": "Show the chat, its terminal, diff, files, browser, pull requests and issues as tabs in panes. Off, the terminal is a drawer under the chat and the rest share the right panel. Saved on this device.",
+  "7ab21e75af58e164": "Reset tabbed panes to default",
+  "6585dd83790ca79f": "Tabbed panes",
+  "7c3ddeb94c4f905f": "What a thread opens with when it fills an empty window.",
+  "03e10aacd18813cd": "Reset default panes to default",
+  "f25834eb45b9e6df": "Default panes",
   "3836976622328d61": "ここのエージェントがリンク先でできること",
   "b20c269e7ad96f42": "エージェントがリンク先で得られるアクセス権は、ここでのモードを超えることはありません。フルアクセス未満の場合、このリンクが開始したスレッドだけを変更でき、そのマシン自体のスレッド、プロジェクト、設定は変更できません。",
   "3aea27773d2ebc38": "別のアドレス…",
@@ -20292,7 +20358,30 @@
   "a1b1741582304d10": "このプロジェクトにはこの環境のチェックアウトがありません。",
   "0ece23c84a555473": "このチェックアウトの環境は利用できなくなりました。",
   "236a3358c0e50ed0": "一般",
+  "c68cec0232ee1b47": "Layout",
   "009cca2f3dd7fb4d": "チャット",
+  "b9d14e80416aa26a": "Chat and terminal",
+  "58783b5269e34670": "Chat and side pane",
+  "05ca4a0964ac94ed": "Where the thread's terminal opens.",
+  "795dc1fe1de72a8a": "Reset terminal placement to default",
+  "29b247a74abb4b18": "Terminal opens",
+  "2242c8859f9e6043": "Below the chat",
+  "47e9d32d20efb4a0": "As a tab beside the chat",
+  "186643de2807e5e8": "In a new column",
+  "50c0a12ed0dc0da1": "Where diffs, files, the browser, pull requests and devices open.",
+  "f9ed43a04212b5e0": "Reset side pane placement to default",
+  "ea8c9c0f9cb4c619": "Side pane opens",
+  "d406d004503223da": "Beside the chat",
+  "020a325c00578d99": "As tabs beside the chat",
+  "257b1b998d2dbcbf": "In the last column",
+  "f02fcaadcc2d6ca9": "Where a new tab (Ctrl+T) goes in its pane.",
+  "0901f27281812d4a": "Reset new tab position to default",
+  "8e87cd97a3fc4e07": "New tabs open",
+  "a55cd18e9d95d220": "After the current tab",
+  "7ec43ae3f1cb183c": "At the end",
+  "915283dfae481e1c": "Close every tab and pane on this device. Threads and their panels are kept.",
+  "b35f3e01cce70c76": "Reset",
+  "6fd8b0f580e69288": "Shortcuts",
   "057b5e3a90013be0": "差分とプルリクエスト",
   "6cc80e231e32f6d3": "キーボードショートカット",
   "c1d65ff684515b18": "スケジュールタスク",
@@ -20311,6 +20400,13 @@
   "b35682794f0edef1": "接続",
   "b9ffed6cd6a28aed": [["label"], " のアカウントとトークン"],
   "867dca6444e71536": [["label"], " の認証情報"],
+  "a12e7c18e251f562": "tabs panes columns split workspace layout drawer right panel",
+  "c266d010b499a52a": "layout template terminal side pane new window",
+  "6d4550b671b22c6d": "terminal drawer below column tab placement",
+  "acf348078f7b318e": "diff files browser pull request right panel beside column tab placement",
+  "90b6df0de65c6522": "new tab position after current end",
+  "8d072963b1de2e35": "Reset layout",
+  "cc199fa9563254ff": "close all tabs panes clear layout",
   "02c2801b9dccd002": "すべて ローカル ファイル 未コミット 変更 編集済み 追跡 無視 env ビルド 出力 クリーンアップ any local files uncommitted",
   "12c1de79bb31a6e0": "ストレージ クリーンアップ 今すぐ実行 結果 レポート 削除 保持 失敗 storage cleanup",
   "97338960aeefa5d8": "ワークツリーのクリーンアップ",
@@ -22555,10 +22651,22 @@
   "99787fcc8906b220": "絵文字",
   "9f218771174cc38d": "モノグラム",
   "d181b3bad4079daa": [
-    ["count", "plural", { "other": [["count"], " 件の T3 フィードバックを作成しました"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件の T3 フィードバックを作成しました"]
+      }
+    ]
   ],
   "e7c9da1231bedb7a": [
-    ["count", "plural", { "other": [["count"], " 件の T3 フィードバックの作成を試みました"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件の T3 フィードバックの作成を試みました"]
+      }
+    ]
   ],
   "99d5c1ebf7b55fa5": [
     [
@@ -22575,10 +22683,22 @@
     ]
   ],
   "7691b8f075264bbf": [
-    ["count", "plural", { "other": ["T3 ツールを ", ["count"], " 回検索しました"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 ツールを ", ["count"], " 回検索しました"]
+      }
+    ]
   ],
   "8da6d26f2524bdc3": [
-    ["count", "plural", { "other": ["T3 ツールの検索を ", ["count"], " 回試みました"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 ツールの検索を ", ["count"], " 回試みました"]
+      }
+    ]
   ],
   "0bbbf11cb77ddc50": [
     [
@@ -22653,8 +22773,22 @@
   "a0a40e4f3b7652dd": [["label"], "の項目"],
   "6bfbb7478e35f0f6": "辞書",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" (", { "i": 3, "v": "v" }, " 経由)"] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " (",
+        {
+          "i": 3,
+          "v": "v"
+        },
+        " 経由)"
+      ]
+    }
   ],
   "1d39176684bf17b3": "スキルの指示を挿入できませんでした。読み取り可能な完全なローカルスキルファイルを選択してください。",
   "c626556267b04869": "音声入力は送信されませんでした。元の下書きのキーを安全に保存するか削除してから、もう一度送信してください。",
@@ -22677,11 +22811,21 @@
     " オーナーの設定に従います。"
   ],
   "a21254b9f28477f8": [["repository"], " の ", ["label"], " アカウント"],
-  "ee6b90e6f14ca6b5": ["デフォルト（", { "t": "RedactedLogin", "i": 1 }, "）"],
+  "ee6b90e6f14ca6b5": [
+    "デフォルト（",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    "）"
+  ],
   "affaa9baf4210546": "デフォルト",
   "9074ac3bf0bf490a": [
     "このログインはサインインしていないため、",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " はデフォルトのアカウントを使用します。"
   ],
   "4e1b110c75783939": "上書きを解除",
