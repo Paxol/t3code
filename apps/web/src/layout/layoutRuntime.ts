@@ -28,7 +28,10 @@ import {
   findLayoutTabByContent,
   focusLayoutTab,
   createLauncherContent,
+  keepLayoutChatTabs,
   keepLayoutTab,
+  moveLayoutTab,
+  moveLayoutTabToNewColumn,
   openLayoutColumn,
   openLayoutTab,
   replaceLayoutTabContent,
@@ -289,20 +292,22 @@ export function routeContentKey(route: LayoutRouteContent): string {
 
 // User actions.
 
+function navigateToChat(router: AnyRouter, target: ThreadRouteTarget): Promise<void> {
+  return target.kind === "server"
+    ? router.navigate({
+        to: "/$environmentId/$threadId",
+        params: buildThreadRouteParams(target.threadRef),
+      })
+    : router.navigate({
+        to: "/draft/$draftId",
+        params: buildDraftThreadRouteParams(target.draftId),
+      });
+}
+
 export function navigateToContent(router: AnyRouter, content: LayoutTabContent): void {
   switch (content.kind) {
     case "chat":
-      if (content.target.kind === "server") {
-        void router.navigate({
-          to: "/$environmentId/$threadId",
-          params: buildThreadRouteParams(content.target.threadRef),
-        });
-      } else {
-        void router.navigate({
-          to: "/draft/$draftId",
-          params: buildDraftThreadRouteParams(content.target.draftId),
-        });
-      }
+      void navigateToChat(router, content.target);
       return;
     case "pull-requests":
       void router.navigate({ to: "/pull-requests", search: readPullRequestListPreferences() });
@@ -365,6 +370,86 @@ export function keepFocusedChatPreview(target: ThreadRouteTarget): void {
     targetKey(focused.content.target) === targetKey(target)
   ) {
     keepTabFromUser(focused.id);
+  }
+}
+
+/** Sending a message from a chat keeps its preview tab, as editing does in an editor. */
+export function keepChatTabsOnSend(target: ThreadRouteTarget): void {
+  useLayoutStore.getState().update((layout) => keepLayoutChatTabs(layout, targetKey(target)));
+}
+
+/**
+ * Moves a tab, its chat brought live first: the chat live in the pane the tab leaves would
+ * otherwise focus its composer as the panes change, taking focus and the route back there.
+ */
+function moveTabFromUser(
+  router: AnyRouter,
+  tabId: string,
+  move: (layout: LayoutState) => LayoutState,
+): void {
+  const found = findLayoutTab(useLayoutStore.getState().layout, tabId);
+  if (!found) return;
+  const run = () => {
+    useLayoutStore.getState().update(move);
+    activateTabFromUser(router, tabId);
+  };
+  const { content } = found.tab;
+  const route = useLiveRouteStore.getState().route;
+  if (content.kind !== "chat" || routeContentKey(route) === contentRouteKey(content)) {
+    run();
+    return;
+  }
+  useLayoutStore.getState().update((layout) => focusLayoutTab(layout, tabId));
+  void navigateToChat(router, content.target).then(run);
+}
+
+/** Moves a tab into a new pane beside or below its own; a lone tab gets a blank pane instead. */
+export function splitTabFromUser(router: AnyRouter, tabId: string, side: "right" | "down"): void {
+  const store = useLayoutStore.getState();
+  const found = findLayoutTab(store.layout, tabId);
+  if (!found) return;
+  if (found.pane.tabs.length > 1) {
+    moveTabFromUser(router, tabId, (layout) =>
+      moveLayoutTab(layout, tabId, { kind: "split", paneId: found.pane.id, side }),
+    );
+    return;
+  }
+  store.update((layout) => focusLayoutTab(layout, tabId));
+  if (side === "right") openNewPane();
+  else splitFocusedPaneDown();
+}
+
+export function moveTabToNewColumnFromUser(router: AnyRouter, tabId: string): void {
+  moveTabFromUser(router, tabId, (layout) => moveLayoutTabToNewColumn(layout, tabId));
+}
+
+export function closeOtherTabsFromUser(router: AnyRouter, tabId: string): void {
+  const found = findLayoutTab(useLayoutStore.getState().layout, tabId);
+  if (!found) return;
+  for (const tab of found.pane.tabs) {
+    if (tab.id !== tabId) closeTabFromUser(router, tab.id);
+  }
+  activateTabFromUser(router, tabId);
+}
+
+// A tab menu's Rename opens the title editor in that thread's chat header.
+
+const useThreadRenameRequestStore = create<{ threadKey: string | null }>(() => ({
+  threadKey: null,
+}));
+
+export function requestThreadRename(threadRef: ScopedThreadRef): void {
+  useThreadRenameRequestStore.setState({ threadKey: scopedThreadKey(threadRef) });
+}
+
+export function useThreadRenameRequested(threadRef: ScopedThreadRef | null): boolean {
+  const key = threadRef === null ? null : scopedThreadKey(threadRef);
+  return useThreadRenameRequestStore((state) => key !== null && state.threadKey === key);
+}
+
+export function finishThreadRenameRequest(threadRef: ScopedThreadRef): void {
+  if (useThreadRenameRequestStore.getState().threadKey === scopedThreadKey(threadRef)) {
+    useThreadRenameRequestStore.setState({ threadKey: null });
   }
 }
 

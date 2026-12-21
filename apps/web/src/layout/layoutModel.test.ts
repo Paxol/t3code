@@ -3,13 +3,16 @@ import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  canCloseLayoutTab,
   closeLayoutTab,
   createLayoutState,
   decodePersistedLayoutState,
   findLayoutTabByContent,
   focusAdjacentLayoutTab,
+  keepLayoutChatTabs,
   keepLayoutTab,
   moveLayoutTab,
+  moveLayoutTabToNewColumn,
   openLayoutColumn,
   openLayoutTab,
   replaceLayoutTabContent,
@@ -18,10 +21,12 @@ import {
   selectFocusedTab,
   showLayoutChatPreview,
   splitLayoutPane,
+  targetKey,
   THREAD_TERMINAL_SURFACE_ID,
   type LayoutState,
   type LayoutTabContent,
 } from "./layoutModel";
+import { DraftId } from "../composerDraftStore";
 import { showRouteInLayout } from "./layoutRuntime";
 import { syncSurfaceTabs, type ThreadSurfaceSnapshot } from "./surfaceSync";
 
@@ -206,6 +211,40 @@ describe("layoutModel", () => {
       context: null,
     });
     expect(previews(blanked)).toEqual([[["launcher", "diff"]]]);
+  });
+
+  it("a message sent from a chat keeps its preview tab, a draft's through its promotion", () => {
+    const draft: LayoutTabContent = {
+      kind: "chat",
+      target: { kind: "draft", draftId: DraftId.make("draft") },
+    };
+    const state = openLayoutTab(previewing(draft), diff);
+    const tabId = findLayoutTabByContent(state, draft)!.tab.id;
+    const kept = keepLayoutChatTabs(state, "draft:draft");
+    expect(previews(kept)).toEqual([[["chat", "diff"]]]);
+    expect(previews(replaceLayoutTabContent(kept, tabId, chat))).toEqual([[["thread", "diff"]]]);
+    // Already kept, or no tab for that chat: nothing changes.
+    expect(keepLayoutChatTabs(kept, "draft:draft")).toBe(kept);
+    expect(keepLayoutChatTabs(state, targetKey({ kind: "server", threadRef }))).toBe(state);
+  });
+
+  it("moves a tab to a new column right of its own, but not the window's only pane's only tab", () => {
+    const state = openLayoutTab(withChat(), diff);
+    const diffId = findLayoutTabByContent(state, diff)!.tab.id;
+    const moved = moveLayoutTabToNewColumn(state, diffId);
+    expect(kinds(moved)).toEqual([[["chat:thread"]], [["diff"]]]);
+    expect(selectFocusedTab(moved)?.id).toBe(diffId);
+    // Its pane's last tab moves too, and the column it leaves closes.
+    expect(kinds(moveLayoutTabToNewColumn(moved, diffId))).toEqual([[["chat:thread"]], [["diff"]]]);
+    const lone = withChat();
+    expect(moveLayoutTabToNewColumn(lone, selectFocusedTab(lone)!.id)).toBe(lone);
+  });
+
+  it("can close any tab but the window's lone blank one", () => {
+    const blank = createLayoutState();
+    expect(canCloseLayoutTab(blank, selectFocusedTab(blank)!.id)).toBe(false);
+    const chatOnly = withChat();
+    expect(canCloseLayoutTab(chatOnly, selectFocusedTab(chatOnly)!.id)).toBe(true);
   });
 
   it("restores a closed preview as a preview, unless its pane has another", () => {

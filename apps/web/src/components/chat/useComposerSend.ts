@@ -70,6 +70,7 @@ import {
 } from "../../composer-logic";
 import { type ChatMessage, DEFAULT_INTERACTION_MODE } from "../../types";
 import { recordPromptSent } from "../GitHubStarPrompt";
+import { keepChatTabsOnSend } from "~/layout/layoutRuntime";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { writeTextToClipboard } from "~/hooks/useCopyToClipboard";
 import { rememberCopiedComposerAttachments } from "~/lib/copiedComposerAttachments";
@@ -238,6 +239,8 @@ type TimelineFollow = ReturnType<typeof useTimelineFollow>;
 
 interface ComposerSendInput {
   readonly workspaceMissing?: boolean;
+  /** The chat shows in a layout pane, whose preview tab a sent message keeps. */
+  readonly paneHosted?: boolean;
   readonly environmentId: EnvironmentId;
   readonly routeThreadKey: string;
   readonly currentRouteThreadKeyRef: { readonly current: string | null };
@@ -345,6 +348,7 @@ interface ComposerSendInput {
 export function useComposerSend(input: ComposerSendInput) {
   const m = useStableCallback(useMessages());
   const {
+    paneHosted = false,
     environmentId,
     routeThreadKey,
     currentRouteThreadKeyRef,
@@ -1496,6 +1500,13 @@ export function useComposerSend(input: ComposerSendInput) {
         }
         return;
       }
+    }
+    if (paneHosted) {
+      keepChatTabsOnSend(
+        draftId === null
+          ? { kind: "server", threadRef: scopeThreadRef(environmentId, threadIdForSend) }
+          : { kind: "draft", draftId },
+      );
     }
     if (sendQueuesBehindSetup) {
       setSetupQueueSendThreadKey(activeThreadKey);

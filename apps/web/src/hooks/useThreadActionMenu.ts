@@ -17,6 +17,7 @@ import {
 import { canSnooze, effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import {
   AuthOrchestrationOperateScope,
+  type ContextMenuItem,
   type ScopedThreadRef,
   type ThreadId,
   type ContextMenuSource,
@@ -87,9 +88,21 @@ export function useThreadActionMenu(input: {
   readonly canShareWithGuest: boolean;
   /** Only where the menu belongs to the open thread, which is what the shortcuts act on. */
   readonly shortcutLabel?: ThreadActionMenuState["shortcutLabel"];
+  /** Tab actions shown above the thread's, read when the menu opens. */
+  readonly leadingItems?: () => readonly ContextMenuItem<string>[];
+  readonly onLeadingAction?: (id: string) => void;
 }) {
   const m = useMessages();
-  const { threadRef, projectCwd, onStartRename, onFind, canShareWithGuest, shortcutLabel } = input;
+  const {
+    threadRef,
+    projectCwd,
+    onStartRename,
+    onFind,
+    canShareWithGuest,
+    shortcutLabel,
+    leadingItems,
+    onLeadingAction,
+  } = input;
   const router = useRouter();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
@@ -458,9 +471,21 @@ export function useThreadActionMenu(input: {
         );
         return;
       }
-      const clicked = await settlePromise(() => api.contextMenu.show(menu.items, position, source));
+      const leading = leadingItems?.() ?? [];
+      const leadingIds = new Set<string>(leading.map((item) => item.id));
+      const items: ContextMenuItem<string>[] = [
+        ...leading,
+        ...menu.items.map((item, index) =>
+          index === 0 && leading.length > 0 ? { ...item, separatorBefore: true } : item,
+        ),
+      ];
+      const clicked = await settlePromise(() => api.contextMenu.show(items, position, source));
       if (clicked._tag === "Failure" || clicked.value === null) return;
-      await menu.run(clicked.value);
+      if (leadingIds.has(clicked.value)) {
+        onLeadingAction?.(clicked.value);
+        return;
+      }
+      await menu.run(clicked.value as ThreadActionMenuId);
     })();
   };
 

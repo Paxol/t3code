@@ -1,7 +1,8 @@
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts";
+import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { DEFAULT_CLIENT_SETTINGS, ORCHESTRATION_V2_WS_METHODS, ThreadId } from "@t3tools/contracts";
 import { createMemoryHistory } from "@tanstack/react-router";
 import type * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
@@ -11,13 +12,17 @@ import { AppRoot } from "~/AppRoot";
 // The route loads ChatView lazily; importing it keeps its first transform out of the timeout.
 import "~/components/ChatView";
 import "~/components/pullRequest/PullRequestsPage";
+import { DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { useRightPanelStore } from "~/rightPanelStore";
 import { getRouter } from "~/router";
 import { useTerminalUiStateStore } from "~/terminalUiStateStore";
 import {
+  answerRpc,
+  dispatchedCommands,
   ENVIRONMENT_ID,
   installFakeEnvironment,
+  PROJECT_ID,
   threadWithHistory,
   type FakeDriver,
 } from "../../test/fakeEnvironment";
@@ -37,6 +42,12 @@ vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (i
   ]);
   return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
 });
+
+const allTabs = () =>
+  useLayoutStore
+    .getState()
+    .layout.columns.flatMap((column) => column.panes)
+    .flatMap((pane) => pane.tabs);
 
 const columnKinds = () =>
   useLayoutStore
@@ -249,4 +260,105 @@ it("opens navigated threads as italic preview tabs that a double-click keeps", a
   // A double-click on the strip's empty space still opens a blank tab.
   strip().dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
   await expect.poll(shownTabs).toEqual([second.id, first.id, "launcher"]);
+});
+
+it("keeps a preview tab once a message is sent from its chat", async () => {
+  await page.viewport(1400, 900);
+  const thread = threadWithHistory("thread-send", 1);
+  using _environment = installFakeEnvironment([thread], { acceptCommands: true });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  useLayoutStore.setState({ layout: createLayoutState() });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+  await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
+  const previewFlags = () => allTabs().map((tab) => tab.preview === true);
+  await expect.poll(previewFlags).toEqual([true]);
+
+  await userEvent.click(page.getByTestId("composer-editor"));
+  await userEvent.keyboard("Keep this tab{Enter}");
+  await vi.waitFor(() =>
+    expect(dispatchedCommands().map((command) => command.type)).toContain("message.dispatch"),
+  );
+  await expect.poll(previewFlags).toEqual([false]);
+
+  // A draft's first message keeps its tab too, which the thread it becomes takes over.
+  let launches = 0;
+  using _launch = answerRpc(ORCHESTRATION_V2_WS_METHODS.launchThread, () => {
+    launches += 1;
+    return Effect.never;
+  });
+  const draftId = DraftId.make("draft-send");
+  useComposerDraftStore
+    .getState()
+    .setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID), draftId, {
+      threadId: ThreadId.make("thread-from-draft"),
+    });
+  await router.navigate({ to: "/draft/$draftId", params: { draftId } });
+  await expect.poll(previewFlags).toEqual([false, true]);
+  await userEvent.click(page.getByTestId("composer-editor"));
+  await userEvent.keyboard("First message{Enter}");
+  await vi.waitFor(() => expect(launches).toBe(1));
+  await expect.poll(previewFlags).toEqual([false, false]);
+});
+
+it("offers the tab menu on right-click: keep, split, close, and the thread's own actions", async () => {
+  await page.viewport(1400, 900);
+  const first = threadWithHistory("thread-menu-first", 1);
+  const second = threadWithHistory("thread-menu-second", 1);
+  using _environment = installFakeEnvironment([first, second]);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  useLayoutStore.setState({ layout: createLayoutState() });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${first.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+  await expect.element(page.getByTestId("composer-editor")).toBeVisible();
+  const stripTab = (index: number) =>
+    page.elementLocator(document.querySelectorAll("[data-layout-pane-strip] [role='tab']")[index]!);
+  const menuLabels = () =>
+    [...document.querySelectorAll<HTMLElement>("[role='menuitem']")].map((item) =>
+      item.textContent?.trim(),
+    );
+
+  // A preview thread's tab: the layout's actions first, then the sidebar's thread actions.
+  await expect.poll(() => allTabs().map((tab) => tab.preview === true)).toEqual([true]);
+  await userEvent.click(stripTab(0), { button: "right" });
+  await expect.element(page.getByRole("menuitem", { name: "Keep open" })).toBeVisible();
+  const labels = menuLabels();
+  expect(labels.slice(0, 4)).toEqual(["Keep open", "Split right", "Split down", "Close"]);
+  expect(labels).toContain("Pin thread");
+  expect(labels.filter((label) => label === "Copy link")).toHaveLength(1);
+  expect(labels).not.toContain("Close others");
+  await page.getByRole("menuitem", { name: "Keep open" }).click();
+  await expect.poll(() => allTabs().map((tab) => tab.preview === true)).toEqual([false]);
+  // Rename edits the title in the chat's header.
+  await userEvent.click(stripTab(0), { button: "right" });
+  await page.getByRole("menuitem", { name: "Rename thread" }).click();
+  await expect.element(page.getByRole("textbox", { name: "Thread title" })).toBeVisible();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(page.getByRole("textbox", { name: "Thread title" })).not.toBeInTheDocument();
+
+  // With a sibling, the tab can move to a column of its own or close the others.
+  await router.navigate({
+    to: "/$environmentId/$threadId",
+    params: { environmentId: ENVIRONMENT_ID, threadId: second.id },
+  });
+  await expect.poll(() => allTabs().length).toBe(2);
+  await userEvent.click(stripTab(0), { button: "right" });
+  await expect.element(page.getByRole("menuitem", { name: "Close others" })).toBeVisible();
+  expect(menuLabels()).not.toContain("Keep open");
+  expect(menuLabels()).toContain("Move to a new column");
+  await page.getByRole("menuitem", { name: "Split right" }).click();
+  await expect.poll(columnKinds).toEqual([[["chat"]], [["chat"]]]);
+  await expect.poll(() => router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${first.id}`);
 });

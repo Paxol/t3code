@@ -3632,6 +3632,7 @@ export default function ChatView(props: ChatViewProps) {
     setThreadError,
   });
   const { onSend, captureDetachedSend } = useComposerSend({
+    paneHosted,
     environmentId,
     workspaceMissing: missingWorkspace !== null,
     routeThreadKey,

@@ -122,6 +122,48 @@ describe("SurfaceHost", () => {
       .toEqual([2, 1]);
   });
 
+  it("puts the + right after the last tab, and keeps it in view once the tabs overflow", async () => {
+    freshLayout();
+    await using _screen = await render(
+      <div style={{ display: "flex", height: 400, width: 600 }}>
+        <SurfaceHost live={null} />
+      </div>,
+      { router: "/" },
+    );
+    const strip = () => document.querySelector<HTMLElement>("[data-layout-pane-strip]")!;
+    const plus = () => strip().querySelector<HTMLElement>("button[aria-label='New tab']")!;
+    const tabs = () => strip().querySelectorAll<HTMLElement>("[role='tab']");
+    const gapAfterLastTab = () =>
+      plus().getBoundingClientRect().left -
+      tabs()[tabs().length - 1]!.getBoundingClientRect().right;
+
+    await expect.poll(() => tabs().length).toBe(1);
+    await page.getByRole("button", { name: "New tab" }).click();
+    await expect.poll(() => tabs().length).toBe(2);
+    expect(gapAfterLastTab()).toBeGreaterThanOrEqual(0);
+    expect(gapAfterLastTab()).toBeLessThan(8);
+    // The rest of the strip stays empty, for dropping, double-clicking and dragging the window.
+    expect(
+      strip().getBoundingClientRect().right - plus().getBoundingClientRect().right,
+    ).toBeGreaterThan(100);
+
+    for (let count = 3; count <= 8; count += 1) {
+      await page.getByRole("button", { name: "New tab" }).click();
+      await expect.poll(() => tabs().length).toBe(count);
+    }
+    const scroller = tabs()[0]!.parentElement!;
+    expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth);
+    // The tab just opened scrolls into view.
+    await expect
+      .poll(() => tabs()[tabs().length - 1]!.getBoundingClientRect().right)
+      .toBeLessThanOrEqual(scroller.getBoundingClientRect().right + 1);
+    expect(plus().getBoundingClientRect().right).toBeLessThanOrEqual(
+      strip().getBoundingClientRect().right,
+    );
+    await page.getByRole("button", { name: "New tab" }).click();
+    await expect.poll(() => tabs().length).toBe(9);
+  });
+
   it("persists the layout to local storage", async () => {
     freshLayout();
     await using _screen = await render(<SurfaceHost live={null} />, { router: "/" });

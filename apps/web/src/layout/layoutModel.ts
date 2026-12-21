@@ -390,6 +390,11 @@ export function keepLayoutTab(state: LayoutState, tabId: string): LayoutState {
   );
 }
 
+/** Keeps every preview tab showing the chat with this `targetKey`. */
+export function keepLayoutChatTabs(state: LayoutState, key: string): LayoutState {
+  return findChatTabs(state, key).reduce((next, found) => keepLayoutTab(next, found.tab.id), state);
+}
+
 /**
  * Navigating to a chat with no tab: a launcher or preview `anchor` turns into it in place;
  * otherwise it opens as its pane's preview right after the anchor, taking the place of the pane's
@@ -478,6 +483,17 @@ export function closeLayoutTab(
   const index = panes.findIndex((pane) => pane.id === found.pane.id);
   const neighbor = panes[index - 1] ?? panes[index + 1] ?? null;
   return prune(removed, neighbor?.id ?? null);
+}
+
+/** Whether closing the tab changes anything: the window's lone blank tab stays. */
+export function canCloseLayoutTab(state: LayoutState, tabId: string): boolean {
+  const found = findLayoutTab(state, tabId);
+  if (!found) return false;
+  return !(
+    countLayoutTabs(state) === 1 &&
+    found.tab.content.kind === "launcher" &&
+    found.tab.content.context === null
+  );
 }
 
 export function closeLayoutTabs(
@@ -624,6 +640,15 @@ export function moveLayoutTab(
     return { ...column, panes };
   });
   return prune(split, pane.id);
+}
+
+/** Moves a tab into a new column right of its own; a pane left empty closes. */
+export function moveLayoutTabToNewColumn(state: LayoutState, tabId: string): LayoutState {
+  const found = findLayoutTab(state, tabId);
+  if (!found || (found.pane.tabs.length === 1 && allLayoutPanes(state).length === 1)) return state;
+  const pane = createPane([withPreview(found.tab, false)]);
+  const removed = withoutTab(state, found);
+  return prune(insertColumn(removed, found.columnIndex + 1, pane), pane.id);
 }
 
 function mapColumn(
