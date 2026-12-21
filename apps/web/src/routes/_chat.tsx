@@ -8,10 +8,26 @@ import { resolveThreadRouteTarget } from "../threadRoutes";
 import { retainThreadFindForRoute } from "../components/chat/threadFindStore";
 import { ThreadLinkPrompt } from "../components/promptLinks/ThreadLinkPrompt";
 import { useShownThreadRouteTarget } from "../hooks/useShownThreadRouteTarget";
+import { LayoutWorkspace, useLayoutRoute } from "../layout/LayoutWorkspace";
+import { useLayoutActive } from "../layout/layoutRuntime";
 
 function ChatRouteLayout() {
   // Render both routes here so draft promotion keeps the same ChatView mounted.
   const { shownTarget, modalOpen } = useShownThreadRouteTarget();
+  const layoutActive = useLayoutActive();
+  const layoutRoute = useLayoutRoute(shownTarget);
+  if (layoutActive && layoutRoute) {
+    return (
+      <>
+        {shownTarget?.kind === "server" && !modalOpen ? (
+          <ThreadLinkPrompt threadRef={shownTarget.threadRef} />
+        ) : null}
+        <LayoutWorkspace route={layoutRoute} modalOpen={modalOpen} />
+        {modalOpen ? <Outlet /> : null}
+        <GlobalVoiceInputIndicator hidden={modalOpen} />
+      </>
+    );
+  }
   return (
     <>
       {shownTarget?.kind === "server" && !modalOpen ? (
