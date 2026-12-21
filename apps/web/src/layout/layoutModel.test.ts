@@ -8,6 +8,7 @@ import {
   decodePersistedLayoutState,
   findLayoutTabByContent,
   focusAdjacentLayoutTab,
+  keepLayoutTab,
   moveLayoutTab,
   openLayoutColumn,
   openLayoutTab,
@@ -15,6 +16,7 @@ import {
   resizeLayoutColumns,
   restoreClosedLayoutTab,
   selectFocusedTab,
+  showLayoutChatPreview,
   splitLayoutPane,
   THREAD_TERMINAL_SURFACE_ID,
   type LayoutState,
@@ -33,6 +35,10 @@ const otherChat: LayoutTabContent = {
 };
 const diff: LayoutTabContent = { kind: "surface", threadRef, surfaceId: "diff" };
 const files: LayoutTabContent = { kind: "surface", threadRef, surfaceId: "files" };
+const thirdChat: LayoutTabContent = {
+  kind: "chat",
+  target: { kind: "server", threadRef: scopeThreadRef(environmentId, ThreadId.make("third")) },
+};
 
 const kinds = (state: LayoutState) =>
   state.columns.map((column) =>
@@ -46,6 +52,27 @@ const kinds = (state: LayoutState) =>
       ),
     ),
   );
+
+/** Like `kinds`, with a preview tab marked `~`. */
+const previews = (state: LayoutState) =>
+  state.columns.map((column) =>
+    column.panes.map((pane) =>
+      pane.tabs.map((tab) => {
+        const name =
+          tab.content.kind === "chat" && tab.content.target.kind === "server"
+            ? tab.content.target.threadRef.threadId
+            : tab.content.kind === "surface"
+              ? tab.content.surfaceId
+              : tab.content.kind;
+        return tab.preview ? `~${name}` : name;
+      }),
+    ),
+  );
+
+function previewing(content: LayoutTabContent): LayoutState {
+  const blank = createLayoutState();
+  return showLayoutChatPreview(blank, selectFocusedTab(blank)!.id, content);
+}
 
 function withChat(): LayoutState {
   const blank = createLayoutState();
@@ -140,6 +167,78 @@ describe("layoutModel", () => {
   it("clamps column resizes", () => {
     const state = resizeLayoutColumns(openLayoutColumn(withChat(), diff), 0, 0.99);
     expect(state.columns[0]!.width).toBeCloseTo(0.88);
+  });
+
+  it("previews a navigated chat in place of a preview or blank tab, and beside a kept one", () => {
+    let state = previewing(chat);
+    expect(previews(state)).toEqual([[["~thread"]]]);
+    state = showLayoutChatPreview(state, selectFocusedTab(state)!.id, otherChat);
+    expect(previews(state)).toEqual([[["~other"]]]);
+    const otherId = selectFocusedTab(state)!.id;
+    state = keepLayoutTab(state, otherId);
+    expect(previews(state)).toEqual([[["other"]]]);
+    state = showLayoutChatPreview(state, otherId, chat);
+    expect(previews(state)).toEqual([[["other", "~thread"]]]);
+    expect(selectFocusedTab(state)?.content).toEqual(chat);
+    // A pane holds one preview: opening beside a kept tab takes the old preview's place.
+    state = showLayoutChatPreview(state, otherId, thirdChat);
+    expect(previews(state)).toEqual([[["other", "~third"]]]);
+    // A thread with a tab is focused, not previewed again.
+    expect(showLayoutChatPreview(state, otherId, thirdChat)).toBe(state);
+  });
+
+  it("keeps a preview that moves, and a draft promoted in a preview stays one", () => {
+    const state = openLayoutTab(previewing(chat), diff);
+    const previewId = findLayoutTabByContent(state, chat)!.tab.id;
+    const paneId = state.focusedPaneId!;
+    // Dropped where it already is: still a preview.
+    const unmoved = moveLayoutTab(state, previewId, { kind: "pane", paneId, index: 0 });
+    expect(previews(unmoved)).toEqual([[["~thread", "diff"]]]);
+    const reordered = moveLayoutTab(state, previewId, { kind: "pane", paneId, index: 1 });
+    expect(previews(reordered)).toEqual([[["diff", "thread"]]]);
+    const split = moveLayoutTab(state, previewId, { kind: "split", paneId, side: "right" });
+    expect(previews(split)).toEqual([[["diff"]], [["thread"]]]);
+    const promoted = replaceLayoutTabContent(state, previewId, otherChat);
+    expect(previews(promoted)).toEqual([[["~other", "diff"]]]);
+    const blanked = replaceLayoutTabContent(state, previewId, {
+      kind: "launcher",
+      id: "l",
+      context: null,
+    });
+    expect(previews(blanked)).toEqual([[["launcher", "diff"]]]);
+  });
+
+  it("restores a closed preview as a preview, unless its pane has another", () => {
+    const state = openLayoutTab(previewing(chat), diff);
+    const closed = closeLayoutTab(state, findLayoutTabByContent(state, chat)!.tab.id);
+    expect(previews(restoreClosedLayoutTab(closed))).toEqual([[["~thread", "diff"]]]);
+    const busy = showLayoutChatPreview(closed, selectFocusedTab(closed)!.id, otherChat);
+    expect(previews(busy)).toEqual([[["diff", "~other"]]]);
+    expect(previews(restoreClosedLayoutTab(busy))).toEqual([[["thread", "diff", "~other"]]]);
+  });
+
+  it("decodes the preview flag, and makes each pane's shown chat its preview in old saves", () => {
+    let state = openLayoutTab(previewing(chat), otherChat);
+    state = closeLayoutTab(state, findLayoutTabByContent(state, chat)!.tab.id);
+    state = restoreClosedLayoutTab(state);
+    const json = JSON.stringify(state);
+    const saved = JSON.parse(json) as LayoutState;
+    expect(decodePersistedLayoutState(saved)).toEqual(saved);
+    expect(previews(decodePersistedLayoutState(saved))).toEqual([[["~thread", "other"]]]);
+    // One preview per pane, whatever was saved.
+    const doubled = JSON.parse(json, (_key, value: unknown) =>
+      value && typeof value === "object" && "content" in value
+        ? { ...value, preview: true }
+        : value,
+    );
+    expect(previews(decodePersistedLayoutState(doubled))).toEqual([[["~thread", "other"]]]);
+    // Saved before previews: no flag, and the pane's shown chat becomes its preview.
+    const legacy = JSON.parse(json, (key, value: unknown) =>
+      key === "preview" ? undefined : value,
+    );
+    expect(previews(decodePersistedLayoutState(legacy))).toEqual([[["thread", "other"]]]);
+    const migrated = decodePersistedLayoutState(legacy, { previewActiveChats: true });
+    expect(previews(migrated)).toEqual([[["~thread", "other"]]]);
   });
 
   it("decodes a saved layout and drops what it does not recognize", () => {
@@ -264,16 +363,25 @@ describe("syncSurfaceTabs", () => {
 describe("showRouteInLayout", () => {
   const route = (content: LayoutTabContent) => content as never;
 
-  it("puts a thread in the focused chat's place and opens pages beside it", () => {
-    const state = withChat();
-    const switched = showRouteInLayout(state, route(otherChat), route(chat));
-    expect(kinds(switched)).toEqual([[["chat:other"]]]);
-    const withPage = showRouteInLayout(switched, { kind: "pull-requests" }, route(otherChat));
-    expect(kinds(withPage)).toEqual([[["chat:other", "pull-requests"]]]);
-    // Back to a thread while the page is focused: a new tab, the page stays.
-    expect(kinds(showRouteInLayout(withPage, route(chat), { kind: "pull-requests" }))).toEqual([
-      [["chat:other", "pull-requests", "chat:thread"]],
-    ]);
+  it("previews a thread beside a kept chat or in a preview's place, and opens pages beside", () => {
+    const switched = showRouteInLayout(withChat(), route(otherChat), route(chat));
+    expect(previews(switched)).toEqual([[["thread", "~other"]]]);
+    const replaced = showRouteInLayout(switched, route(thirdChat), route(otherChat));
+    expect(previews(replaced)).toEqual([[["thread", "~third"]]]);
+    const withPage = showRouteInLayout(replaced, { kind: "pull-requests" }, route(thirdChat));
+    expect(previews(withPage)).toEqual([[["thread", "~third", "pull-requests"]]]);
+    // Back to a thread while the page is focused: the pane's preview moves beside the page.
+    const fromPage = showRouteInLayout(withPage, route(otherChat), { kind: "pull-requests" });
+    expect(previews(fromPage)).toEqual([[["thread", "pull-requests", "~other"]]]);
+    // A thread that has a tab is focused where it is.
+    const back = showRouteInLayout(replaced, route(chat), route(thirdChat));
+    expect(previews(back)).toEqual([[["thread", "~third"]]]);
+    expect(selectFocusedTab(back)?.content).toEqual(chat);
+  });
+
+  it("fills a blank tab with a preview", () => {
+    const state = showRouteInLayout(createLayoutState(), route(chat), { kind: "other" });
+    expect(previews(state)).toEqual([[["~thread"]]]);
   });
 
   it("turns the focused chat blank when the app goes home from it", () => {

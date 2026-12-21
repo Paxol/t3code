@@ -92,7 +92,12 @@ export const useLayoutStore = create<LayoutStoreState>()(
     }),
     {
       name: LAYOUT_STORAGE_KEY,
-      version: 1,
+      // 2: tabs carry `preview`.
+      version: 2,
+      migrate: (persisted, version) =>
+        version < 2 && persisted && typeof persisted === "object"
+          ? { ...persisted, previewActiveChats: true }
+          : persisted,
       storage: createJSONStorage(() =>
         resolveStorage(typeof window === "undefined" ? undefined : window.localStorage),
       ),
@@ -102,7 +107,9 @@ export const useLayoutStore = create<LayoutStoreState>()(
           persisted && typeof persisted === "object" ? (persisted as Record<string, unknown>) : {};
         return {
           ...current,
-          layout: decodePersistedLayoutState(record.layout),
+          layout: decodePersistedLayoutState(record.layout, {
+            previewActiveChats: record.previewActiveChats === true,
+          }),
           settings: decodeLayoutSettings(record.settings),
         };
       },

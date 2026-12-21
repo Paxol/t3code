@@ -27,7 +27,12 @@ import {
   type LayoutSurfaceContent,
   type LayoutTab,
 } from "./layoutModel";
-import { activateTabFromUser, closeTabFromUser, openNewTab } from "./layoutRuntime";
+import {
+  activateTabFromUser,
+  closeTabFromUser,
+  keepTabFromUser,
+  openNewTab,
+} from "./layoutRuntime";
 import { useLayoutStore } from "./layoutStore";
 import { beginTabDrag, endTabDrag, readDraggedTabId } from "./tabDrag";
 
@@ -180,6 +185,9 @@ function PaneTabView(props: {
         onDragOver={props.onDragOver}
         onDrop={props.onDrop}
         onClick={() => activateTabFromUser(router, tab.id)}
+        onDoubleClick={() => {
+          if (tab.preview) keepTabFromUser(tab.id);
+        }}
         onAuxClick={(event) => {
           if (event.button === 1) close(event);
         }}
@@ -203,7 +211,7 @@ function PaneTabView(props: {
         )}
       >
         <span className="relative flex shrink-0 items-center">{label.icon}</span>
-        <span className="truncate">{label.title}</span>
+        <span className={cn("truncate", tab.preview && "pe-0.5 italic")}>{label.title}</span>
         <button
           type="button"
           tabIndex={-1}

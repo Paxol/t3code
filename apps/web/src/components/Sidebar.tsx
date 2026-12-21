@@ -189,6 +189,7 @@ import {
 } from "../threadRoutes";
 import type { SidebarThreadSummary } from "../types";
 import { resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
+import { keepFocusedChatPreview } from "../layout/layoutRuntime";
 import { cn } from "~/lib/utils";
 import {
   buildDraftActionMenuItems,
@@ -1837,6 +1838,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     }
     // macOS keeps counting quick clicks across rows, so only the open row's trailing click is a double-click.
     if (routeThreadKey === threadKey) {
+      // Clicking the shown thread again, or double-clicking its row, keeps its preview tab.
+      keepFocusedChatPreview({ kind: "server", threadRef });
       if (isTrailingDoubleClick(event.detail)) return;
       // Staying on the same route skips the usual thread-entry focus effect.
       if (event.detail === 1 && !isMobile && !window.matchMedia("(pointer: coarse)").matches) {

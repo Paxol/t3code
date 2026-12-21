@@ -28,6 +28,11 @@ export type LayoutSurfaceContent = Extract<LayoutTabContent, { kind: "surface" }
 export interface LayoutTab {
   id: string;
   content: LayoutTabContent;
+  /**
+   * A chat opened by navigating to it, shown in italics: the next thread opened in its pane takes
+   * its place. A pane holds at most one. Double-clicking or moving it keeps it.
+   */
+  preview?: true;
 }
 
 export interface LayoutPane {
@@ -47,6 +52,7 @@ export interface LayoutColumn {
 
 export interface LayoutClosedTab {
   content: LayoutTabContent;
+  preview?: true;
   paneId: string;
   columnIndex: number;
   index: number;
@@ -351,17 +357,79 @@ export function replaceLayoutTabContent(
     pane.id === found.pane.id
       ? {
           ...pane,
-          tabs: pane.tabs.map((tab) => (tab.id === tabId ? { ...tab, content } : tab)),
+          tabs: pane.tabs.map((tab) =>
+            tab.id === tabId ? withPreview({ id: tab.id, content }, isLayoutPreviewTab(tab)) : tab,
+          ),
         }
       : pane,
   );
   return focusLayoutTab(replaced, tabId);
 }
 
+function isLayoutPreviewTab(tab: LayoutTab): boolean {
+  return tab.preview === true;
+}
+
+/** Only chats are previews. */
+function withPreview(tab: LayoutTab, preview: boolean): LayoutTab {
+  const { preview: _preview, ...kept } = tab;
+  return preview && tab.content.kind === "chat" ? { ...kept, preview: true } : kept;
+}
+
+/** Makes a preview tab an ordinary one. */
+export function keepLayoutTab(state: LayoutState, tabId: string): LayoutState {
+  const found = findLayoutTab(state, tabId);
+  if (!found || !isLayoutPreviewTab(found.tab)) return state;
+  return mapPanes(state, (pane) =>
+    pane.id === found.pane.id
+      ? {
+          ...pane,
+          tabs: pane.tabs.map((tab) => (tab.id === tabId ? withPreview(tab, false) : tab)),
+        }
+      : pane,
+  );
+}
+
+/**
+ * Navigating to a chat with no tab: a launcher or preview `anchor` turns into it in place;
+ * otherwise it opens as its pane's preview right after the anchor, taking the place of the pane's
+ * previous preview.
+ */
+export function showLayoutChatPreview(
+  state: LayoutState,
+  anchorTabId: string,
+  content: LayoutTabContent,
+): LayoutState {
+  const existing = findLayoutTabByContent(state, content);
+  if (existing) return focusLayoutTab(state, existing.tab.id);
+  const anchor = findLayoutTab(state, anchorTabId);
+  if (!anchor) return state;
+  if (anchor.tab.content.kind === "launcher" || isLayoutPreviewTab(anchor.tab)) {
+    const replaced = replaceLayoutTabContent(state, anchorTabId, content);
+    return mapPanes(replaced, (pane) =>
+      pane.id === anchor.pane.id
+        ? {
+            ...pane,
+            tabs: pane.tabs.map((tab) => (tab.id === anchorTabId ? withPreview(tab, true) : tab)),
+          }
+        : pane,
+    );
+  }
+  const previous = anchor.pane.tabs.find(isLayoutPreviewTab);
+  const preview = withPreview({ id: previous?.id ?? createLayoutId("tab"), content }, true);
+  const tabs = anchor.pane.tabs.filter((tab) => tab !== previous);
+  tabs.splice(tabs.indexOf(anchor.tab) + 1, 0, preview);
+  const placed = mapPanes(state, (pane) =>
+    pane.id === anchor.pane.id ? { ...pane, tabs, activeTabId: preview.id } : pane,
+  );
+  return focusLayoutPane(placed, anchor.pane.id);
+}
+
 function rememberClosed(state: LayoutState, location: LayoutTabLocation): LayoutClosedTab[] {
   // A blank tab is not worth restoring.
   if (location.tab.content.kind === "launcher") return state.closed;
   const entry: LayoutClosedTab = {
+    ...(isLayoutPreviewTab(location.tab) ? { preview: true as const } : {}),
     content: location.tab.content,
     paneId: location.pane.id,
     columnIndex: location.columnIndex,
@@ -428,8 +496,13 @@ export function restoreClosedLayoutTab(state: LayoutState): LayoutState {
     closed = closed.slice(0, -1);
     if (findLayoutTabByContent(state, entry.content)) continue;
     const base = { ...state, closed };
-    const tab = createLayoutTab(entry.content);
-    if (findLayoutPane(base, entry.paneId)) {
+    const home = findLayoutPane(base, entry.paneId);
+    // A pane holds one preview, so a preview coming back beside another comes back kept.
+    const tab = withPreview(
+      createLayoutTab(entry.content),
+      entry.preview === true && !home?.pane.tabs.some(isLayoutPreviewTab),
+    );
+    if (home) {
       const next = mapPanes(base, (pane) =>
         pane.id === entry.paneId
           ? {
@@ -502,6 +575,8 @@ export function moveLayoutTab(
 ): LayoutState {
   const found = findLayoutTab(state, tabId);
   if (!found) return state;
+  // Moving a preview keeps it.
+  const kept = withPreview(found.tab, false);
   if (destination.kind === "pane") {
     const target = findLayoutPane(state, destination.paneId);
     if (!target) return state;
@@ -512,6 +587,7 @@ export function moveLayoutTab(
       if (tabs.every((tab, i) => tab === found.pane.tabs[i])) {
         return focusLayoutTab(state, tabId);
       }
+      tabs[index] = kept;
       const reordered = mapPanes(state, (pane) =>
         pane.id === found.pane.id ? { ...pane, tabs, activeTabId: tabId } : pane,
       );
@@ -522,7 +598,7 @@ export function moveLayoutTab(
       if (pane.id !== target.pane.id) return pane;
       const index = Math.max(0, Math.min(destination.index ?? pane.tabs.length, pane.tabs.length));
       const tabs = [...pane.tabs];
-      tabs.splice(index, 0, found.tab);
+      tabs.splice(index, 0, kept);
       return { ...pane, tabs, activeTabId: tabId };
     });
     return prune(inserted, target.pane.id);
@@ -532,7 +608,7 @@ export function moveLayoutTab(
   // Splitting a pane off itself needs a tab left behind.
   if (anchor.pane.id === found.pane.id && found.pane.tabs.length === 1) return state;
   const removed = withoutTab(state, found);
-  const pane = createPane([found.tab]);
+  const pane = createPane([kept]);
   if (destination.side === "left" || destination.side === "right") {
     const after = removed.columns.findIndex((column) => column.id === anchor.column.id);
     const inserted = insertColumn(removed, after + (destination.side === "right" ? 1 : 0), pane);
@@ -649,8 +725,14 @@ function decodeContent(value: unknown): LayoutTabContent | null {
 const finiteShare = (value: unknown) =>
   typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 1;
 
-/** Reads a saved layout, dropping anything it does not recognize. */
-export function decodePersistedLayoutState(value: unknown): LayoutState {
+/**
+ * Reads a saved layout, dropping anything it does not recognize. `previewActiveChats` reads one
+ * saved before previews: each pane's shown chat becomes its preview, as navigating replaced it.
+ */
+export function decodePersistedLayoutState(
+  value: unknown,
+  options: { previewActiveChats?: boolean } = {},
+): LayoutState {
   if (!value || typeof value !== "object") return createLayoutState();
   const record = value as Record<string, unknown>;
   const seen = new Set<string>();
@@ -662,6 +744,7 @@ export function decodePersistedLayoutState(value: unknown): LayoutState {
         (pane): LayoutPane[] => {
           if (!pane || typeof pane !== "object") return [];
           const paneRecord = pane as Record<string, unknown>;
+          let hasPreview = false;
           const tabs = (Array.isArray(paneRecord.tabs) ? paneRecord.tabs : []).flatMap(
             (tab): LayoutTab[] => {
               if (!tab || typeof tab !== "object") return [];
@@ -671,7 +754,14 @@ export function decodePersistedLayoutState(value: unknown): LayoutState {
               const key = layoutTabContentKey(content);
               if (seen.has(key)) return [];
               seen.add(key);
-              return [{ id: tabRecord.id, content }];
+              const preview =
+                !hasPreview &&
+                (options.previewActiveChats
+                  ? tabRecord.id === paneRecord.activeTabId
+                  : tabRecord.preview === true);
+              const decoded = withPreview({ id: tabRecord.id, content }, preview);
+              hasPreview ||= isLayoutPreviewTab(decoded);
+              return [decoded];
             },
           );
           if (tabs.length === 0 || typeof paneRecord.id !== "string") return [];
@@ -702,6 +792,9 @@ export function decodePersistedLayoutState(value: unknown): LayoutState {
       if (!content || typeof entryRecord.paneId !== "string") return [];
       return [
         {
+          ...(entryRecord.preview === true && content.kind === "chat"
+            ? { preview: true as const }
+            : {}),
           content,
           paneId: entryRecord.paneId,
           columnIndex: typeof entryRecord.columnIndex === "number" ? entryRecord.columnIndex : 0,

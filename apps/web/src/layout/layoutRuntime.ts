@@ -28,12 +28,14 @@ import {
   findLayoutTabByContent,
   focusLayoutTab,
   createLauncherContent,
+  keepLayoutTab,
   openLayoutColumn,
   openLayoutTab,
   replaceLayoutTabContent,
   restoreClosedLayoutTab,
   selectFocusedPane,
   selectFocusedTab,
+  showLayoutChatPreview,
   splitLayoutPane,
   targetKey,
   THREAD_TERMINAL_SURFACE_ID,
@@ -226,8 +228,9 @@ export function subscribeSurfaceSync(): () => void {
 // Route sync.
 
 /**
- * Shows the route in the layout: an open tab for it takes focus; otherwise it replaces the
- * focused chat or blank tab (the chat the route left, failing that), or joins the focused pane.
+ * Shows the route in the layout: an open tab for it takes focus. A thread otherwise opens as a
+ * preview at the focused tab (the chat the route left, failing that): a blank or preview tab
+ * turns into it, and a kept one gets it beside. A page opens beside the focused tab.
  */
 export function showRouteInLayout(
   layout: LayoutState,
@@ -264,14 +267,18 @@ export function showRouteInLayout(
     if (promoted) return replaceLayoutTabContent(layout, promoted.id, content);
   }
   const focused = selectFocusedTab(layout);
-  // A thread takes the focused chat's place; a page opens beside it.
-  const replaces =
-    focused?.content.kind === "launcher" ||
-    (route.kind === "chat" && focused?.content.kind === "chat");
-  if (focused && replaces) return replaceLayoutTabContent(layout, focused.id, content);
-  if (route.kind === "chat" && previousRoute.kind === "chat") {
-    const left = findChatTabs(layout, targetKey(previousRoute.target))[0];
-    if (left) return replaceLayoutTabContent(layout, left.tab.id, content);
+  if (route.kind === "chat") {
+    const left =
+      previousRoute.kind === "chat"
+        ? findChatTabs(layout, targetKey(previousRoute.target))[0]?.tab
+        : undefined;
+    const anchor =
+      focused?.content.kind === "launcher" || focused?.content.kind === "chat"
+        ? focused
+        : (left ?? focused);
+    if (anchor) return showLayoutChatPreview(layout, anchor.id, content);
+  } else if (focused?.content.kind === "launcher") {
+    return replaceLayoutTabContent(layout, focused.id, content);
   }
   return openLayoutTab(layout, content, selectFocusedPane(layout)?.id ?? null);
 }
@@ -341,6 +348,23 @@ export function activateTabFromUser(router: AnyRouter, tabId: string): void {
   const route = useLiveRouteStore.getState().route;
   if (routeContentKey(route) !== contentRouteKey(content)) {
     navigateToContent(router, content);
+  }
+}
+
+/** A double-click on a preview tab, or a second click on its thread in the sidebar: keep it. */
+export function keepTabFromUser(tabId: string): void {
+  useLayoutStore.getState().update((layout) => keepLayoutTab(layout, tabId));
+}
+
+/** Keeps the focused tab when it is the chat's preview. */
+export function keepFocusedChatPreview(target: ThreadRouteTarget): void {
+  const focused = selectFocusedTab(useLayoutStore.getState().layout);
+  if (
+    focused?.preview &&
+    focused.content.kind === "chat" &&
+    targetKey(focused.content.target) === targetKey(target)
+  ) {
+    keepTabFromUser(focused.id);
   }
 }
 

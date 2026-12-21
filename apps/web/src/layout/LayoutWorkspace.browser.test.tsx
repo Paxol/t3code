@@ -177,3 +177,76 @@ it("switches threads in the focused tab, and closes and restores tabs from the k
   );
   await expect.poll(() => router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${first.id}`);
 });
+
+it("opens navigated threads as italic preview tabs that a double-click keeps", async () => {
+  await page.viewport(1400, 900);
+  const first = threadWithHistory("thread-first", 1);
+  const second = threadWithHistory("thread-second", 1);
+  const third = threadWithHistory("thread-third", 1);
+  using _environment = installFakeEnvironment([first, second, third]);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  useLayoutStore.setState({ layout: createLayoutState() });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${first.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+  await expect.element(page.getByTestId("composer-editor")).toBeVisible();
+  const open = (threadId: string) =>
+    router.navigate({
+      to: "/$environmentId/$threadId",
+      params: { environmentId: ENVIRONMENT_ID, threadId },
+    });
+  const strip = () => document.querySelector<HTMLElement>("[data-layout-pane-strip]")!;
+  // Each tab as its thread id, with `~` for a preview drawn in italics.
+  const shownTabs = () =>
+    [...strip().querySelectorAll<HTMLElement>("[role='tab']")].map((element) => {
+      const tab = useLayoutStore
+        .getState()
+        .layout.columns.flatMap((column) => column.panes)
+        .flatMap((pane) => pane.tabs)
+        .find((entry) => entry.id === element.dataset.layoutTabId);
+      const name =
+        tab?.content.kind === "chat" && tab.content.target.kind === "server"
+          ? tab.content.target.threadRef.threadId
+          : tab?.content.kind;
+      const italic = element.querySelector(".italic") !== null;
+      expect(italic).toBe(tab?.preview === true);
+      return italic ? `~${name}` : name;
+    });
+
+  // Even a window's only tab shows it is a preview, and the next thread takes its place.
+  await expect.poll(shownTabs).toEqual([`~${first.id}`]);
+  await open(second.id);
+  await expect.poll(shownTabs).toEqual([`~${second.id}`]);
+
+  // A double-click keeps it, and opens no new tab.
+  await userEvent.dblClick(page.getByRole("tab").first());
+  await expect.poll(shownTabs).toEqual([second.id]);
+
+  // The next thread opens beside the kept tab, and replaces that preview in turn.
+  await open(third.id);
+  await expect.poll(shownTabs).toEqual([second.id, `~${third.id}`]);
+  await open(first.id);
+  await expect.poll(shownTabs).toEqual([second.id, `~${first.id}`]);
+  // A thread with a tab is focused where it is.
+  await open(second.id);
+  await expect.poll(shownTabs).toEqual([second.id, `~${first.id}`]);
+  await expect.poll(() => useLiveRouteStore.getState().route.kind).toBe("chat");
+
+  // Clicking the shown preview's thread again in the sidebar keeps it too.
+  await open(first.id);
+  await expect.poll(shownTabs).toEqual([second.id, `~${first.id}`]);
+  const row = document.querySelector<HTMLElement>(
+    `[data-thread-item="${ENVIRONMENT_ID}:${first.id}"]`,
+  );
+  await userEvent.click(page.elementLocator(row!));
+  await expect.poll(shownTabs).toEqual([second.id, first.id]);
+
+  // A double-click on the strip's empty space still opens a blank tab.
+  strip().dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+  await expect.poll(shownTabs).toEqual([second.id, first.id, "launcher"]);
+});
