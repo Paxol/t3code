@@ -55,7 +55,7 @@ describe("SurfaceHost", () => {
     freshLayout();
     await using screen = await render(
       <div style={{ display: "flex", height: 600, width: 1000 }}>
-        <SurfaceHost live={null} />
+        <SurfaceHost page={null} modalOpen={false} />
       </div>,
       { router: "/" },
     );
@@ -126,7 +126,7 @@ describe("SurfaceHost", () => {
     freshLayout();
     await using _screen = await render(
       <div style={{ display: "flex", height: 400, width: 600 }}>
-        <SurfaceHost live={null} />
+        <SurfaceHost page={null} modalOpen={false} />
       </div>,
       { router: "/" },
     );
@@ -166,7 +166,9 @@ describe("SurfaceHost", () => {
 
   it("persists the layout to local storage", async () => {
     freshLayout();
-    await using _screen = await render(<SurfaceHost live={null} />, { router: "/" });
+    await using _screen = await render(<SurfaceHost page={null} modalOpen={false} />, {
+      router: "/",
+    });
     useLayoutStore.getState().setSettings({ newTabPosition: "end" });
     const saved = JSON.parse(localStorage.getItem("t3code:layout:v1") ?? "{}") as {
       state?: { settings?: { newTabPosition?: string }; layout?: { columns?: unknown[] } };

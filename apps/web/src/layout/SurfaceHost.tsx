@@ -1,16 +1,26 @@
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { useRouter } from "@tanstack/react-router";
-import { T, useGT } from "gt-react";
-import { Fragment, useState, type CSSProperties, type DragEvent, type ReactNode } from "react";
+import { T } from "gt-react";
+import {
+  Fragment,
+  useRef,
+  useState,
+  type CSSProperties,
+  type DragEvent,
+  type ReactNode,
+} from "react";
 
+import type { ChatComposerHandle } from "../components/chat/ChatComposer";
+import { ThreadRouteView } from "../components/ThreadRouteView";
 import { Button } from "../components/ui/button";
+import { ComposerHandleContext, useComposerHandleContext } from "../composerHandleContext";
 import { cn } from "../lib/utils";
+import type { ThreadRouteTarget } from "../threadRoutes";
 import {
   findLayoutTab,
   moveLayoutTab,
   resizeLayoutColumns,
   resizeLayoutPanes,
-  targetKey,
+  selectFocusedPane,
   type LayoutColumn,
   type LayoutPane,
   type LayoutTab,
@@ -19,58 +29,51 @@ import {
 import {
   activateTabFromUser,
   focusPaneFromUser,
+  leavePaneChat,
   navigateToContent,
-  PaneHostedContext,
-  registerSurfaceSlot,
-  resolveTargetThreadRef,
+  PaneChatContext,
   useLiveRouteStore,
-  type LayoutRouteContent,
 } from "./layoutRuntime";
 import { useLayoutStore } from "./layoutStore";
 import { NewTabLauncher } from "./NewTabLauncher";
 import { PaneTabs, useTabLabel } from "./PaneTabs";
 import { endTabDrag, readDraggedTabId, useTabDragStore } from "./tabDrag";
 
-/** Inside a pane the strip owns the title bar, so headers below it need no window insets. */
+/**
+ * A pane's body is a window of its own to what it draws: the strip above owns the title bar, so
+ * headers need no window insets, and corner controls sit in the pane's corner.
+ */
 const PANE_BODY_STYLE = {
   "--workspace-titlebar-content-left": "var(--workspace-gutter-start)",
   "--workspace-native-controls-inset": "var(--workspace-gutter-end)",
+  "--workspace-controls-top": "0px",
+  "--workspace-controls-right": "0.75rem",
 } as CSSProperties;
 
-function liveTabId(panes: readonly LayoutPane[], route: LayoutRouteContent): string | null {
-  for (const pane of panes) {
-    for (const tab of pane.tabs) {
-      if (isLiveTab(tab, route)) return tab.id;
-    }
-  }
-  return null;
-}
+/** The canvas between panes and around them: the resize handles' size and the host's padding. */
+const PANE_GAP_PX = 8;
 
-function isLiveTab(tab: LayoutTab, route: LayoutRouteContent): boolean {
-  if (route.kind === "other") return false;
-  if (route.kind === "chat") {
-    return tab.content.kind === "chat" && targetKey(tab.content.target) === targetKey(route.target);
-  }
-  return tab.content.kind === route.kind;
-}
+/** Fits a route view, which draws as the window's `main`, to the pane. */
+const PANE_FILL_CLASS =
+  "flex min-h-0 flex-1 flex-col [&>main]:h-full! [&>main]:min-h-0 [&>main]:m-0! [&>main]:rounded-none! [&>main]:shadow-none!";
 
 /**
- * Draws the columns and panes. `live` is what the route renders (the thread's chat, or the
- * Pull requests or Issues page); it mounts in the tab that shows the route, hidden while
- * another tab of that pane is active, so its surfaces keep rendering.
+ * Draws the columns and panes. Every pane draws the chat of its shown tab, with that thread's
+ * panels and terminal inside the tab; the focused pane's is in the foreground. `page` is the
+ * Pull requests or Issues page, which only the route can draw: it mounts in its tab.
  */
-export function SurfaceHost({ live }: { live: ReactNode }) {
+export function SurfaceHost(props: { readonly page: ReactNode; readonly modalOpen: boolean }) {
   const layout = useLayoutStore((state) => state.layout);
-  const route = useLiveRouteStore((state) => state.route);
-  const panes = layout.columns.flatMap((column) => column.panes);
-  const hostTabId = liveTabId(panes, route);
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
+  const multiplePanes =
+    layout.columns.reduce((count, column) => count + column.panes.length, 0) > 1;
+  const focusedPaneId = selectFocusedPane(layout)?.id ?? null;
 
   return (
     <div
       ref={setContainer}
       data-layout-host=""
-      className="flex min-h-0 min-w-0 flex-1 overflow-hidden"
+      className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-(--app-chrome-background) surface-grain px-2 pb-2"
     >
       {layout.columns.map((column, columnIndex) => (
         <Fragment key={column.id}>
@@ -83,7 +86,10 @@ export function SurfaceHost({ live }: { live: ReactNode }) {
                 const before = layout.columns
                   .slice(0, columnIndex - 1)
                   .reduce((sum, entry) => sum + entry.width, 0);
-                const share = (clientX - rect.left) / rect.width - before;
+                // The padding on both sides and every handle take their width from the columns.
+                const content = rect.width - (layout.columns.length + 1) * PANE_GAP_PX;
+                const handleCenter = rect.left + (columnIndex + 0.5) * PANE_GAP_PX;
+                const share = (clientX - handleCenter) / content - before;
                 useLayoutStore
                   .getState()
                   .update((current) => resizeLayoutColumns(current, columnIndex - 1, share));
@@ -94,19 +100,13 @@ export function SurfaceHost({ live }: { live: ReactNode }) {
             column={column}
             first={columnIndex === 0}
             last={columnIndex === layout.columns.length - 1}
-            focusedPaneId={layout.focusedPaneId}
-            multiplePanes={panes.length > 1}
-            hostTabId={hostTabId}
-            live={live}
+            focusedPaneId={focusedPaneId}
+            multiplePanes={multiplePanes}
+            page={props.page}
+            modalOpen={props.modalOpen}
           />
         </Fragment>
       ))}
-      {hostTabId === null && live !== null ? (
-        // Until a tab takes the route (one render), keep it mounted out of sight.
-        <div hidden>
-          <PaneHostedContext value>{live}</PaneHostedContext>
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -117,8 +117,8 @@ function ColumnView(props: {
   readonly last: boolean;
   readonly focusedPaneId: string | null;
   readonly multiplePanes: boolean;
-  readonly hostTabId: string | null;
-  readonly live: ReactNode;
+  readonly page: ReactNode;
+  readonly modalOpen: boolean;
 }) {
   const { column } = props;
   const [element, setElement] = useState<HTMLDivElement | null>(null);
@@ -140,7 +140,9 @@ function ColumnView(props: {
                 const before = column.panes
                   .slice(0, paneIndex - 1)
                   .reduce((sum, entry) => sum + entry.size, 0);
-                const share = (clientY - rect.top) / rect.height - before;
+                const content = rect.height - (column.panes.length - 1) * PANE_GAP_PX;
+                const handleCenter = rect.top + (paneIndex - 0.5) * PANE_GAP_PX;
+                const share = (clientY - handleCenter) / content - before;
                 useLayoutStore
                   .getState()
                   .update((current) => resizeLayoutPanes(current, column.id, paneIndex - 1, share));
@@ -149,10 +151,11 @@ function ColumnView(props: {
           ) : null}
           <PaneView
             pane={pane}
-            focused={props.multiplePanes && pane.id === props.focusedPaneId}
+            focused={pane.id === props.focusedPaneId}
+            multiplePanes={props.multiplePanes}
             titlebar={paneIndex === 0 ? { first: props.first, last: props.last } : null}
-            hostTabId={props.hostTabId}
-            live={props.live}
+            page={props.page}
+            modalOpen={props.modalOpen}
           />
         </Fragment>
       ))}
@@ -163,101 +166,124 @@ function ColumnView(props: {
 function PaneView(props: {
   readonly pane: LayoutPane;
   readonly focused: boolean;
+  readonly multiplePanes: boolean;
   readonly titlebar: { readonly first: boolean; readonly last: boolean } | null;
-  readonly hostTabId: string | null;
-  readonly live: ReactNode;
+  readonly page: ReactNode;
+  readonly modalOpen: boolean;
 }) {
-  const { pane } = props;
+  const { pane, focused } = props;
   const router = useRouter();
   const dragging = useTabDragStore((state) => state.draggingTabId !== null);
+  const shown = pane.tabs.find((tab) => tab.id === pane.activeTabId);
   return (
     <section
       data-layout-pane={pane.id}
-      data-focused={props.focused || undefined}
-      className={cn(
-        "relative flex min-h-0 min-w-0 flex-col",
-        props.focused &&
-          "after:pointer-events-none after:absolute after:inset-0 after:z-30 after:border after:border-primary/25",
-      )}
+      data-focused={(focused && props.multiplePanes) || undefined}
+      // Clips the active tab's outer foot where the tab meets the pane's edge.
+      className="relative flex min-h-0 min-w-0 flex-col overflow-clip"
       style={{ flex: `${pane.size} 1 0px` }}
       onPointerDownCapture={() => focusPaneFromUser(router, pane.id)}
       onFocusCapture={() => focusPaneFromUser(router, pane.id)}
     >
-      <PaneTabs pane={pane} focused={props.focused} titlebar={props.titlebar} />
-      <div className="relative min-h-0 flex-1" style={PANE_BODY_STYLE}>
-        {pane.tabs.map((tab) => {
-          const active = tab.id === pane.activeTabId;
-          const hostsLive = tab.id === props.hostTabId;
-          if (!active && !hostsLive) return null;
-          return (
-            <div
-              key={tab.id}
-              role="tabpanel"
-              className={cn("absolute inset-0 flex min-h-0 min-w-0 flex-col", !active && "hidden")}
-            >
-              {hostsLive ? (
-                <PaneHostedContext value>
-                  <div className="flex min-h-0 flex-1 flex-col [&>main]:h-full! [&>main]:min-h-0 [&>main]:m-0! [&>main]:rounded-none! [&>main]:shadow-none!">
-                    {props.live}
-                  </div>
-                </PaneHostedContext>
-              ) : (
-                <TabBody tab={tab} onShow={() => navigateToContent(router, tab.content)} />
-              )}
-            </div>
-          );
-        })}
+      <PaneTabs pane={pane} dimmed={props.multiplePanes && !focused} titlebar={props.titlebar} />
+      <div
+        className="relative min-h-0 flex-1 overflow-clip rounded-pane pane-surface"
+        style={PANE_BODY_STYLE}
+      >
+        {shown ? (
+          <div
+            // Keyed so a tab's view is its own: switching tabs never hands it to another thread.
+            key={shown.id}
+            role="tabpanel"
+            className="absolute inset-0 flex min-h-0 min-w-0 flex-col"
+          >
+            <TabBody
+              tab={shown}
+              paneFocused={focused}
+              page={props.page}
+              modalOpen={props.modalOpen}
+            />
+          </div>
+        ) : null}
         {dragging ? <DropZones paneId={pane.id} /> : null}
       </div>
     </section>
   );
 }
 
-function TabBody({ tab, onShow }: { tab: LayoutTab; onShow: () => void }) {
-  const liveThreadKey = useLiveRouteStore((state) => state.liveThreadKey);
+function TabBody(props: {
+  readonly tab: LayoutTab;
+  readonly paneFocused: boolean;
+  readonly page: ReactNode;
+  readonly modalOpen: boolean;
+}) {
+  const { tab } = props;
+  const router = useRouter();
   const content = tab.content;
+  const onRoute = useLiveRouteStore((state) => state.route.kind === content.kind);
   if (content.kind === "launcher") return <NewTabLauncher tab={tab} />;
-  if (content.kind === "surface" && liveThreadKey === scopedThreadKey(content.threadRef)) {
+  if (content.kind === "chat") {
     return (
-      <div
-        ref={(element) => {
-          registerSurfaceSlot(tab.id, element);
-          return () => registerSurfaceSlot(tab.id, null);
-        }}
-        data-layout-surface-slot={tab.id}
-        className="flex min-h-0 flex-1 flex-col"
+      <PaneChat
+        tabId={tab.id}
+        target={content.target}
+        foreground={props.paneFocused}
+        modalOpen={props.modalOpen}
       />
     );
   }
-  return <StandIn tab={tab} onShow={onShow} />;
+  return onRoute ? (
+    <div className={PANE_FILL_CLASS}>{props.page}</div>
+  ) : (
+    <StandIn tab={tab} onShow={() => navigateToContent(router, content)} />
+  );
 }
 
-/** A tab whose content draws through a route that is not live: one click brings it live. */
+/**
+ * A pane's chat. The focused pane's has the window's composer handle, which the sidebar and
+ * command palette reach; a standby one keeps a handle of its own for its panels, and stays out
+ * of the window's area focus (F6, focus recovery) until its pane has focus.
+ */
+function PaneChat(props: {
+  readonly tabId: string;
+  readonly target: ThreadRouteTarget;
+  readonly foreground: boolean;
+  readonly modalOpen: boolean;
+}) {
+  const { tabId, foreground } = props;
+  const windowComposer = useComposerHandleContext();
+  const ownComposer = useRef<ChatComposerHandle | null>(null);
+  return (
+    <PaneChatContext value={foreground ? "foreground" : "standby"}>
+      <ComposerHandleContext value={foreground ? windowComposer : ownComposer}>
+        <div
+          className={PANE_FILL_CLASS}
+          data-workspace-unavailable={foreground ? undefined : "true"}
+        >
+          <ThreadRouteView
+            target={props.target}
+            background={props.modalOpen}
+            standby={!foreground}
+            onLeave={(to) => leavePaneChat(tabId, to)}
+          />
+        </div>
+      </ComposerHandleContext>
+    </PaneChatContext>
+  );
+}
+
+/** A page tab the route does not show: pages draw through the route, so one click brings it. */
 function StandIn({ tab, onShow }: { tab: LayoutTab; onShow: () => void }) {
-  const gt = useGT();
   const label = useTabLabel(tab);
-  const content = tab.content;
-  const missing =
-    content.kind === "chat" &&
-    content.target.kind === "draft" &&
-    resolveTargetThreadRef(content.target) === null;
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         {label.icon}
-        <span className="max-w-64 truncate">
-          {content.kind === "surface" ? gt`Panel of another thread` : label.title}
-        </span>
+        <span className="max-w-64 truncate">{label.title}</span>
       </div>
-      {missing ? (
-        <p className="text-xs text-muted-foreground">
-          <T>This draft is gone.</T>
-        </p>
-      ) : (
-        <Button size="sm" variant="outline" onClick={onShow}>
-          {content.kind === "surface" ? <T>Show its thread</T> : <T>Show</T>}
-        </Button>
-      )}
+      <Button size="sm" variant="outline" onClick={onShow}>
+        <T>Show</T>
+      </Button>
     </div>
   );
 }
@@ -330,11 +356,12 @@ function ResizeHandle(props: {
       role="separator"
       aria-orientation={props.orientation}
       className={cn(
-        "relative z-20 shrink-0 bg-border/60 hover:bg-primary/40 active:bg-primary/60",
-        "before:absolute before:content-['']",
+        "relative z-20 shrink-0",
+        "before:absolute before:content-[''] after:absolute after:rounded-full after:opacity-0 after:content-['']",
+        "after:bg-foreground/30 hover:after:opacity-100 active:after:bg-foreground/50 active:after:opacity-100",
         vertical
-          ? "w-px cursor-col-resize before:inset-y-0 before:-inset-x-1"
-          : "h-px cursor-row-resize before:inset-x-0 before:-inset-y-1",
+          ? "w-2 cursor-col-resize before:inset-y-0 before:-inset-x-1 after:start-[calc(50%-1px)] after:top-[calc(var(--workspace-topbar-height)+0.875rem)] after:bottom-3.5 after:w-0.5"
+          : "h-2 cursor-row-resize before:inset-x-0 before:-inset-y-1 after:inset-x-3.5 after:top-[calc(50%-1px)] after:h-0.5",
       )}
       onPointerDown={(event) => {
         if (event.button !== 0) return;

@@ -14,26 +14,20 @@ import {
   type LayoutState,
 } from "./layoutModel";
 
-export type LayoutTerminalPlacement = "attached-below" | "new-tab" | "new-column";
-export type LayoutSidePanePlacement = "beside-chat" | "new-tab" | "new-column";
 export type LayoutNewTabPosition = "after-current" | "end";
 export type LayoutDefaultPanes = "chat" | "chat-terminal" | "chat-side";
 
 export interface LayoutSettings {
-  /** Off restores the single chat with a terminal drawer and a right panel. */
+  /** Off restores the single chat that fills the window. */
   enabled: boolean;
   /** What a chat opens with when it fills an empty window. */
   defaultPanes: LayoutDefaultPanes;
-  terminalPlacement: LayoutTerminalPlacement;
-  sidePanePlacement: LayoutSidePanePlacement;
   newTabPosition: LayoutNewTabPosition;
 }
 
 export const DEFAULT_LAYOUT_SETTINGS: LayoutSettings = {
   enabled: true,
   defaultPanes: "chat",
-  terminalPlacement: "attached-below",
-  sidePanePlacement: "beside-chat",
   newTabPosition: "after-current",
 };
 
@@ -50,16 +44,6 @@ function decodeLayoutSettings(value: unknown): LayoutSettings {
       record.defaultPanes,
       ["chat", "chat-terminal", "chat-side"],
       d.defaultPanes,
-    ),
-    terminalPlacement: oneOf(
-      record.terminalPlacement,
-      ["attached-below", "new-tab", "new-column"],
-      d.terminalPlacement,
-    ),
-    sidePanePlacement: oneOf(
-      record.sidePanePlacement,
-      ["beside-chat", "new-tab", "new-column"],
-      d.sidePanePlacement,
     ),
     newTabPosition: oneOf(record.newTabPosition, ["after-current", "end"], d.newTabPosition),
   };

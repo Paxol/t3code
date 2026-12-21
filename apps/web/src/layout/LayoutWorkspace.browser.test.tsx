@@ -27,7 +27,7 @@ import {
   type FakeDriver,
 } from "../../test/fakeEnvironment";
 import { render } from "../../test/render";
-import { createLayoutState, THREAD_TERMINAL_SURFACE_ID } from "./layoutModel";
+import { createLayoutState } from "./layoutModel";
 import { useLiveRouteStore } from "./layoutRuntime";
 import { useLayoutStore } from "./layoutStore";
 
@@ -53,71 +53,61 @@ const columnKinds = () =>
   useLayoutStore
     .getState()
     .layout.columns.map((column) =>
-      column.panes.map((pane) =>
-        pane.tabs.map((tab) =>
-          tab.content.kind === "surface" ? tab.content.surfaceId : tab.content.kind,
-        ),
-      ),
+      column.panes.map((pane) => pane.tabs.map((tab) => tab.content.kind)),
     );
 
-it("shows a thread in a pane and its terminal, diff and blank tabs around it", async () => {
+it("draws a thread's panel inside its tab, and a second thread in the pane beside it", async () => {
   await page.viewport(1400, 900);
-  const thread = threadWithHistory("thread-layout", 1);
-  using _environment = installFakeEnvironment([thread]);
+  const first = threadWithHistory("thread-layout", 1);
+  const second = threadWithHistory("thread-beside", 1);
+  using _environment = installFakeEnvironment([first, second]);
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
   });
   useLayoutStore.setState({ layout: createLayoutState() });
-  const threadRef = scopeThreadRef(ENVIRONMENT_ID, thread.id);
+  const firstRef = scopeThreadRef(ENVIRONMENT_ID, first.id);
 
   const router = getRouter(
-    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${first.id}`] }),
   );
   await router.load();
   await using _app = await render(<AppRoot router={router} />, { router: false });
 
-  // The thread's chat fills the blank tab, live in its pane.
+  // The thread's chat fills the blank tab.
   await expect.element(page.getByTestId("composer-editor")).toBeVisible();
   await expect.poll(columnKinds).toEqual([[["chat"]]]);
-  const strip = () => document.querySelector("[data-layout-pane-strip]");
-  await expect.poll(() => strip()?.querySelector('[role="tab"]')?.textContent).toBeTruthy();
+  const panes = () => [...document.querySelectorAll<HTMLElement>("[data-layout-pane]")];
+  const sidePanel = (pane: HTMLElement | undefined) =>
+    pane?.querySelector("[data-preview-panel-mode='inline']") ?? null;
 
-  // The terminal opens as a tab in a pane below the chat.
-  useTerminalUiStateStore.getState().setTerminalOpen(threadRef, true);
-  await expect.poll(columnKinds).toEqual([[["chat"], [THREAD_TERMINAL_SURFACE_ID]]]);
-  await expect.element(page.getByRole("tab", { name: /Terminal/ })).toBeVisible();
+  // Its terminal and diff open inside its tab: the layout gets no tab or pane for them.
+  useTerminalUiStateStore.getState().setTerminalOpen(firstRef, true);
+  useRightPanelStore.getState().open(firstRef, "diff");
+  await expect.poll(() => sidePanel(panes()[0])).not.toBeNull();
+  expect(columnKinds()).toEqual([[["chat"]]]);
 
-  // The diff opens beside the chat, drawn by the chat through its pane slot.
-  useRightPanelStore.getState().open(threadRef, "diff");
-  await expect.poll(columnKinds).toEqual([[["chat"], [THREAD_TERMINAL_SURFACE_ID]], [["diff"]]]);
-  await expect.element(page.getByRole("tab", { name: /Diff/ })).toBeVisible();
-  await expect
-    .poll(() => document.querySelector("[data-layout-surface-slot]")?.childElementCount ?? 0)
-    .toBeGreaterThan(0);
-
-  // Closing the diff tab closes the panel's surface, and the empty column goes with it.
-  await page.getByRole("tab", { name: /Diff/ }).getByRole("button").click();
-  await expect.poll(columnKinds).toEqual([[["chat"], [THREAD_TERMINAL_SURFACE_ID]]]);
-  expect(
-    useRightPanelStore
-      .getState()
-      .byThreadKey[`${ENVIRONMENT_ID}:${thread.id}`]?.surfaces.some((s) => s.id === "diff") ??
-      false,
-  ).toBe(false);
-
-  // Hiding the terminal (mod+J's store change) drops its tab.
-  useTerminalUiStateStore.getState().setTerminalOpen(threadRef, false);
-  await expect.poll(columnKinds).toEqual([[["chat"]]]);
-
-  // ctrl+\ opens a blank pane whose launcher offers this thread's surfaces.
-  await userEvent.click(page.getByRole("tab").first());
+  // ctrl+\ opens a blank pane. A thread opened there shows beside the first, which stays drawn
+  // with its panel.
+  await userEvent.click(
+    page.elementLocator(document.querySelector("[data-layout-pane-strip] [role='tab']")!),
+  );
   await userEvent.keyboard("{Control>}\\{/Control}");
   await expect.poll(columnKinds).toEqual([[["chat"]], [["launcher"]]]);
-  await expect.element(page.getByRole("button", { name: "Files" })).toBeVisible();
-  await page.getByRole("button", { name: "Files" }).click();
-  // The blank tab turns into the Files surface.
-  await expect.poll(columnKinds).toEqual([[["chat"]], [["files"]]]);
+  await router.navigate({
+    to: "/$environmentId/$threadId",
+    params: { environmentId: ENVIRONMENT_ID, threadId: second.id },
+  });
+  await expect.poll(columnKinds).toEqual([[["chat"]], [["chat"]]]);
+  await expect.element(page.getByText(`Answer 0 for ${second.id}.`)).toBeVisible();
+  await expect.element(page.getByText(`Answer 0 for ${first.id}.`)).toBeVisible();
+  expect(sidePanel(panes()[0])).not.toBeNull();
+  expect(sidePanel(panes()[1])).toBeNull();
+
+  // Working in the first pane again brings its thread back to the route.
+  await userEvent.click(page.getByText(`Answer 0 for ${first.id}.`));
+  await expect.poll(() => router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${first.id}`);
+  await expect.element(page.getByText(`Answer 0 for ${second.id}.`)).toBeVisible();
 });
 
 it("switches threads in the focused tab, and closes and restores tabs from the keyboard", async () => {

@@ -62,8 +62,6 @@ interface PersistentThreadTerminalDrawerProps {
   closeShortcutLabel: string | undefined;
   keybindings: ResolvedKeybindingsConfig;
   onAddTerminalContext: (selection: TerminalContextSelection) => void;
-  /** "panel" fills a layout pane's tab instead of sliding up under the chat. */
-  mode?: "drawer" | "panel";
 }
 
 export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerminalDrawer({
@@ -80,7 +78,6 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
   closeShortcutLabel,
   keybindings,
   onAddTerminalContext,
-  mode = "drawer",
 }: PersistentThreadTerminalDrawerProps) {
   const messages = useMessages();
   const canOperateTerminal = useEnvironmentScope(threadRef.environmentId, AuthTerminalOperateScope);
@@ -213,15 +210,12 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
     return null;
   }
 
-  const panel = mode === "panel";
   return (
     <Suspense fallback={null}>
       <div
         inert={!visible}
-        data-terminal-mode={mode}
         className={cn(
           "grid shrink-0 overflow-clip",
-          panel && "h-full min-h-0 flex-1",
           active ? (visible ? "grid-rows-[1fr]" : "grid-rows-[0fr]") : "hidden",
           active &&
             "[[data-panel-animations=true]_&]:transition-[grid-template-rows] [[data-panel-animations=true]_&]:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:ease-out",
@@ -230,7 +224,6 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
       >
         <div className="min-h-0 overflow-clip">
           <ThreadTerminalDrawer
-            mode={mode}
             threadRef={threadRef}
             threadId={threadId}
             cwd={cwd}

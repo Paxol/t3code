@@ -205,6 +205,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --text-4xs--line-height: 1;
   --text-5xs: 0.4375rem;
   --text-5xs--line-height: 1;
+  /* Pane tab labels: 13px medium. */
+  --text-control: 0.8125rem;
+  --text-control--line-height: 1.38;
+  --text-control--font-weight: 500;
   /* Motion. drawer is the decelerating curve for surfaces that slide or pop in
      (composer context, pills). */
   --inset-shadow-control-highlight: 0 1px rgb(255 255 255 / 16%);
@@ -315,6 +319,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --radius-xl: calc(var(--radius) + 4px);
   --radius-2xl: calc(var(--radius) + 8px);
   --radius-3xl: calc(var(--radius) + 12px);
+  --radius-pane: 14px;
   @keyframes skeleton {
     /* The single loading-bar breath used by every skeleton: one opacity pulse
        per container, stepped so however many bars sit under it, the compositor
@@ -1231,6 +1236,54 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   background-size: var(--surface-grain-size);
 }
 
+/* A pane: a card on the window chrome (rounded-pane clips it). */
+@utility pane-surface {
+  background-color: var(--background);
+  background-image: var(--surface-grain);
+  background-repeat: repeat;
+  background-size: var(--surface-grain-size);
+}
+
+/* A pane's active tab: the pane's paint, with concave feet that join it to the pane's top edge. */
+@utility surface-pane-tab {
+  --pane-tab-ear: 10px;
+  background-color: var(--background);
+  background-image: var(--surface-grain);
+  background-size: var(--surface-grain-size);
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block-end: 0;
+    width: var(--pane-tab-ear);
+    height: var(--pane-tab-ear);
+    background: inherit;
+    mask: radial-gradient(
+      circle var(--pane-tab-ear) at var(--pane-tab-ear-center),
+      transparent calc(var(--pane-tab-ear) - 0.5px),
+      #000 calc(var(--pane-tab-ear) + 0.5px)
+    );
+    pointer-events: none;
+  }
+  &::before {
+    inset-inline-end: 100%;
+    --pane-tab-ear-center: 0 0;
+  }
+  &::after {
+    inset-inline-start: 100%;
+    --pane-tab-ear-center: 100% 0;
+  }
+  @variant rtl {
+    &::before {
+      --pane-tab-ear-center: 100% 0;
+    }
+    &::after {
+      --pane-tab-ear-center: 0 0;
+    }
+  }
+}
+
 /* Suppress all transitions during theme changes */
 .no-transitions,
 .no-transitions *,
@@ -1719,6 +1772,43 @@ html[data-theme-id] [data-app-sidebar] {
 html[data-theme-id="t3-chat"] [data-app-sidebar] {
   @variant dark {
     border-color: var(--contrast-sidebar-border);
+  }
+}
+
+/* With panes on, they float as cards on the window chrome and the sidebar shares that canvas.
+   Every theme's chrome role equals its canvas (themeColors.ts), which would hide the cards, so
+   the stock theme takes the redesign's chrome and named themes their sidebar color. */
+[data-slot="sidebar-wrapper"]:has(> [data-layout-workspace]) {
+  --app-chrome-background: #e4e4e4;
+
+  @variant dark {
+    --app-chrome-background: #000;
+  }
+
+  & [data-app-sidebar] {
+    --sidebar: var(--app-chrome-background);
+    border-color: transparent;
+  }
+}
+
+html[data-theme-id]:not([data-theme-id=""])
+  [data-slot="sidebar-wrapper"]:has(> [data-layout-workspace]) {
+  --app-chrome-background: var(--app-theme-sidebar);
+}
+
+/* The stock dark canvas is black, so its panes take the redesign's dark surfaces. Raised
+   surfaces keep their lift over the pane, and tokens :root derives from these follow them. */
+:root:is(:not([data-theme-id]), [data-theme-id=""]) [data-layout-workspace] {
+  @variant dark {
+    --background: #151515;
+    --surface-raised: color-mix(in srgb, var(--background) 97%, var(--color-white));
+    --card: #1a1a1a;
+    --popover: #191919;
+    --message-surface: #252525;
+    --toolbar-control: var(--popover);
+    --guest-surface: color-mix(in srgb, var(--guest) 14%, var(--message-surface));
+    --code-background: color-mix(in srgb, var(--card) 90%, var(--background));
+    --terminal-background: var(--background);
   }
 }
 

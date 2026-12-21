@@ -151,8 +151,13 @@ function clampDrawerHeight(height: number, maxHeight: number): number {
   return Math.min(Math.max(Math.round(safeHeight), MIN_DRAWER_HEIGHT), maxHeight);
 }
 
+/** What the drawer takes its height from: the chat column, or in a layout pane the whole tab. */
 function chatColumnOf(drawer: HTMLElement | null): HTMLElement | null {
-  return drawer?.closest<HTMLElement>("[data-chat-column]") ?? null;
+  return (
+    drawer?.closest<HTMLElement>("[data-chat-column]") ??
+    drawer?.closest<HTMLElement>("[data-chat-workspace]") ??
+    null
+  );
 }
 
 function readDrawerLayout(column: HTMLElement | null): Omit<DrawerLayout, "composerHeight"> {

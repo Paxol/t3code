@@ -289,18 +289,6 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("layout template terminal side pane new window")],
   },
   {
-    id: "layout-terminal-placement",
-    title: msg("Terminal opens"),
-    to: "/settings/layout",
-    searchTerms: [msg("terminal drawer below column tab placement")],
-  },
-  {
-    id: "layout-side-pane-placement",
-    title: msg("Side pane opens"),
-    to: "/settings/layout",
-    searchTerms: [msg("diff files browser pull request right panel beside column tab placement")],
-  },
-  {
     id: "layout-new-tab-position",
     title: msg("New tabs open"),
     to: "/settings/layout",

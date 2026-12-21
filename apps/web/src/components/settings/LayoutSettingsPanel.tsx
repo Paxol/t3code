@@ -27,12 +27,12 @@ const LAYOUT_SHORTCUTS = [
   ["Ctrl+Shift+\\", msg("Split the focused pane down")],
   ["Ctrl+PageDown / Ctrl+PageUp", msg("Next or previous tab in the pane")],
   ["Ctrl+Alt+→ / Ctrl+Alt+←", msg("Next or previous pane")],
-  ["Ctrl+J", msg("Show or hide the thread's terminal tab")],
-  ["Ctrl+Alt+B", msg("Show or hide the thread's side pane tabs")],
+  ["Ctrl+J", msg("Show or hide the thread's terminal")],
+  ["Ctrl+Alt+B", msg("Show or hide the thread's side panel")],
   ["Ctrl+N", msg("New thread in the focused tab")],
 ] as const;
 
-type ChoiceKey = "defaultPanes" | "terminalPlacement" | "sidePanePlacement" | "newTabPosition";
+type ChoiceKey = "defaultPanes" | "newTabPosition";
 
 /** Settings › Layout: pane defaults, kept on this device. */
 export function LayoutSettingsPanel() {
@@ -83,7 +83,7 @@ export function LayoutSettingsPanel() {
         <SettingsRow
           {...setting("layout-panes")}
           devicePreference
-          description={gt`Show the chat, its terminal, diff, files, browser, pull requests and issues as tabs in panes. Off, the terminal is a drawer under the chat and the rest share the right panel. Saved on this device.`}
+          description={gt`Show threads, pull requests and issues as tabs in panes, side by side. A thread's terminal and side panel stay inside its tab. Off, the window shows one thread at a time. Saved on this device.`}
           resetAction={reset("enabled", gt`Reset tabbed panes to default`)}
           control={
             <Switch
@@ -102,28 +102,6 @@ export function LayoutSettingsPanel() {
             { value: "chat", label: gt`Chat` },
             { value: "chat-terminal", label: gt`Chat and terminal` },
             { value: "chat-side", label: gt`Chat and side pane` },
-          ])}
-        />
-        <SettingsRow
-          {...setting("layout-terminal-placement")}
-          devicePreference
-          description={gt`Where the thread's terminal opens.`}
-          resetAction={reset("terminalPlacement", gt`Reset terminal placement to default`)}
-          control={choice("terminalPlacement", gt`Terminal opens`, [
-            { value: "attached-below", label: gt`Below the chat` },
-            { value: "new-tab", label: gt`As a tab beside the chat` },
-            { value: "new-column", label: gt`In a new column` },
-          ])}
-        />
-        <SettingsRow
-          {...setting("layout-side-pane-placement")}
-          devicePreference
-          description={gt`Where diffs, files, the browser, pull requests and devices open.`}
-          resetAction={reset("sidePanePlacement", gt`Reset side pane placement to default`)}
-          control={choice("sidePanePlacement", gt`Side pane opens`, [
-            { value: "beside-chat", label: gt`Beside the chat` },
-            { value: "new-tab", label: gt`As tabs beside the chat` },
-            { value: "new-column", label: gt`In the last column` },
           ])}
         />
         <SettingsRow

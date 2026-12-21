@@ -116,6 +116,7 @@ import {
   useSharedPullRequestSummary,
 } from "~/state/pullRequests";
 import { useEnvironmentQuery } from "~/state/query";
+import { usePaneHosted } from "~/layout/layoutRuntime";
 import { COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS } from "~/workspaceTitlebar";
 
 import { PreviewPanelShell, type PreviewPanelMode } from "./preview/PreviewPanelShell";
@@ -289,7 +290,7 @@ function previewTabIdOf(
  * resolve while the preview manager's createTab is still in flight, and muting
  * then fails with a PreviewTabNotFoundError nothing surfaces to the user.
  */
-export function tabMuteMenuItem(
+function tabMuteMenuItem(
   input: {
     overlay: DesktopPreviewOverlay | null;
     canResolveRuntimeTabId: boolean;
@@ -657,7 +658,7 @@ function RightPanelEmptyState(props: {
   );
 }
 
-export function surfaceTitle(
+function surfaceTitle(
   surface: RightPanelSurface,
   sessions: Readonly<Record<string, PreviewSessionSnapshot>>,
   terminalLabelsById: ReadonlyMap<string, string>,
@@ -740,7 +741,7 @@ function previewFaviconOf(
   return { url, capturedUrl };
 }
 
-export function SurfaceIcon({
+function SurfaceIcon({
   surface,
   previewUrl,
   previewCapturedUrl,
@@ -1289,7 +1290,9 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
   const gt = useGT();
   const messages = useMessages();
   const focusedSurface = props.surfaces.find((surface) => surface.id === props.activeSurfaceId);
-  const ownsDesktopTitleBar = isElectron && props.mode === "inline";
+  // In a layout pane the pane's tab strip is the window's title bar.
+  const paneHosted = usePaneHosted();
+  const ownsDesktopTitleBar = isElectron && props.mode === "inline" && !paneHosted;
   const browserProfiles = useBrowserDefaults().profiles;
   const { resolvedTheme } = useTheme();
   const tabListRef = useRef<HTMLDivElement>(null);

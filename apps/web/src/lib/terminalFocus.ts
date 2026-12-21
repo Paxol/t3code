@@ -132,6 +132,15 @@ export function focusTerminalOnNavigation(threadRef: ScopedThreadRef, terminalId
   focusTerminal(threadRef, terminalId);
 }
 
+/**
+ * Marks the thread a handler is about to navigate to, when the user already put focus where
+ * they want it: that thread's entry then keeps it instead of restoring its own.
+ */
+export function keepFocusOnNavigation(threadRef: ScopedThreadRef): void {
+  const threadKey = scopedThreadKey(threadRef);
+  navigationRequestThreadKey = threadKey === enteredThreadKey ? null : threadKey;
+}
+
 /** Restores composer or terminal focus; explicit terminal navigation takes precedence. */
 export function restoreFocusOnThreadEnter(
   threadRef: ScopedThreadRef,

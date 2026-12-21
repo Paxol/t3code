@@ -58,12 +58,22 @@ function ResizablePreviewPanelShell(props: PreviewPanelShellProps) {
 // Prefers the element focus entered the panel from, falling back to the panel toggle.
 function returnFocus(host: HTMLElement, origin: HTMLElement | null) {
   const { ownerDocument } = host;
+  // A window of panes shows several chats, and focus stays in the one this panel belongs to.
+  const chat = host.closest("[data-chat-workspace]");
+  const originChat = origin?.closest("[data-chat-workspace]") ?? null;
   // focus() is a no-op on a disabled origin, so activeElement says whether it took.
-  if (origin?.isConnected && !host.contains(origin) && canReturnFocusTo(origin)) {
+  if (
+    origin?.isConnected &&
+    !host.contains(origin) &&
+    (originChat === null || originChat === chat) &&
+    canReturnFocusTo(origin)
+  ) {
     origin.focus({ preventScroll: true });
     if (ownerDocument.activeElement === origin) return true;
   }
-  const toggle = ownerDocument.querySelector<HTMLButtonElement>("[data-right-panel-toggle]");
+  const toggle = (chat ?? ownerDocument).querySelector<HTMLButtonElement>(
+    "[data-right-panel-toggle]",
+  );
   toggle?.focus();
   return toggle !== null && ownerDocument.activeElement === toggle;
 }

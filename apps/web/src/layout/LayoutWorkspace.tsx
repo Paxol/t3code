@@ -1,9 +1,7 @@
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { Outlet, useMatches, useRouter } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useLayoutEffect } from "react";
 
-import { ThreadRouteView } from "../components/ThreadRouteView";
 import { SidebarInset } from "../components/ui/sidebar";
 import { useRightPanelStore } from "../rightPanelStore";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
@@ -14,7 +12,6 @@ import {
   resolveTargetThreadRef,
   routeContentKey,
   showRouteInLayout,
-  subscribeSurfaceSync,
   useLiveRouteStore,
   type LayoutRouteContent,
 } from "./layoutRuntime";
@@ -55,13 +52,13 @@ export function LayoutWorkspace(props: {
       countLayoutTabs(store.layout) === 1 &&
       selectFocusedTab(store.layout)?.content.kind === "launcher";
     store.update((layout) => showRouteInLayout(layout, route, previous));
-    const liveRef = route.kind === "chat" ? resolveTargetThreadRef(route.target) : null;
-    useLiveRouteStore.setState({ route, liveThreadKey: liveRef ? scopedThreadKey(liveRef) : null });
-    if (wasBlank && liveRef) applyDefaultPanes(liveRef);
+    useLiveRouteStore.setState({ route, ready: true });
+    const shownRef = route.kind === "chat" ? resolveTargetThreadRef(route.target) : null;
+    if (wasBlank && shownRef) applyDefaultPanes(shownRef);
     if (!restoredSession && route.kind === "other") {
       // Reopening the app at home brings back the tab that had focus.
       const focused = selectFocusedTab(useLayoutStore.getState().layout);
-      if (focused && focused.content.kind !== "launcher" && focused.content.kind !== "surface") {
+      if (focused && focused.content.kind !== "launcher") {
         navigateToContent(router, focused.content);
       }
     }
@@ -69,23 +66,16 @@ export function LayoutWorkspace(props: {
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- mirrors the router into the layout store before paint, so the route's tab exists when the panes draw
   useLayoutEffect(() => syncRoute(routeKey), [routeKey]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a later mount starts over from a saved focus that its route may not match
+  useLayoutEffect(() => () => useLiveRouteStore.setState({ ready: false }), []);
+  // The panes draw once the layout has taken in the route, so no chat mounts in the wrong role.
+  const ready = useLiveRouteStore((state) => state.ready);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes the surface tabs to the right panel and terminal stores, and registers the layout shortcuts
-  useEffect(() => {
-    const unsubscribeSync = subscribeSurfaceSync();
-    const unregisterShortcuts = registerLayoutShortcuts(router);
-    return () => {
-      unsubscribeSync();
-      unregisterShortcuts();
-    };
-  }, [router]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers the layout shortcuts on the window
+  useEffect(() => registerLayoutShortcuts(router), [router]);
 
-  const live =
-    route.kind === "chat" ? (
-      <ThreadRouteView target={route.target} background={modalOpen} />
-    ) : route.kind === "other" || modalOpen ? null : (
-      <Outlet />
-    );
+  // Only the route can draw the Pull requests or Issues page; every pane draws its own chat.
+  const page = route.kind === "chat" || route.kind === "other" || modalOpen ? null : <Outlet />;
 
   return (
     <SidebarInset
@@ -93,7 +83,7 @@ export function LayoutWorkspace(props: {
       inert={modalOpen}
       data-layout-workspace=""
     >
-      <SurfaceHost live={live} />
+      {ready ? <SurfaceHost page={page} modalOpen={modalOpen} /> : null}
     </SidebarInset>
   );
 }

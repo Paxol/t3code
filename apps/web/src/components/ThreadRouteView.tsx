@@ -10,7 +10,7 @@ import type { ScopedThreadRef } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import { Link, Navigate, useNavigate, useRouterState } from "@tanstack/react-router";
 import { T, useMessages } from "gt-react";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
 import ChatView from "./ChatView";
 import { PoppedOutThreadState } from "./ThreadPopoutHost";
@@ -84,10 +84,17 @@ export function useThreadLoadFailure(
 export function ThreadRouteView({
   target,
   background = false,
+  standby = false,
+  onLeave,
 }: {
   target: ThreadRouteTarget;
   background?: boolean;
+  /** A layout pane's chat without focus: it stands down like a side chat and leaves the router alone. */
+  standby?: boolean;
+  /** Set by a layout pane, whose tab follows the thread this one leaves for (null for nowhere). */
+  onLeave?: ((to: ScopedThreadRef | null) => void) | undefined;
 }) {
+  const leaveTab = useEffectEvent((to: ScopedThreadRef | null) => onLeave?.(to));
   const navigate = useNavigate();
   // Matches still name the thread being left while a navigation away from it loads.
   const navigating = useRouterState({ select: (state) => state.isLoading });
@@ -186,15 +193,18 @@ export function ThreadRouteView({
     if (renderState === "missing") {
       const { clearPendingFileDropsForThread } = useSidebarPendingFileDropStore.getState();
       clearPendingFileDropsForThread(target.threadRef);
+      if (!background) leaveTab(null);
       // A navigation under way, such as archive opening the project's draft, is not replaced.
-      if (!background && !navigating) {
+      if (!background && !standby && !navigating) {
         void navigate({ to: "/", replace: true });
       }
     }
-  }, [background, bootstrapComplete, navigate, navigating, renderState, target]);
+  }, [background, bootstrapComplete, navigate, navigating, renderState, standby, target]);
 
   let view: React.ReactNode = null;
-  let redirect: React.ReactNode = null;
+  // Where the route goes when this thread cannot show: a thread, or null for home.
+  let redirect: { readonly to: ScopedThreadRef | null } | null = null;
+  const home = { to: null };
   if (target.kind === "draft") {
     if (
       draftSession &&
@@ -203,7 +213,7 @@ export function ThreadRouteView({
       )
     ) {
       // A draft whose thread is already live and hidden (mid-promotion): never mount it.
-      redirect = <Navigate to="/" replace />;
+      redirect = home;
     } else if (draftSession) {
       view = (
         <ChatView
@@ -217,16 +227,10 @@ export function ThreadRouteView({
       );
     } else if (draftRedirect && hiddenKeys.has(threadKey(draftRedirect))) {
       // Back to a promoted draft whose thread is now hidden: never mount it.
-      redirect = <Navigate to="/" replace />;
+      redirect = home;
     } else if (draftRedirect && hidingAnywhere && draftRedirectShell === null) {
       // While hiding, a thread outside the live list is judged by the server route, unmounted here.
-      redirect = (
-        <Navigate
-          to="/$environmentId/$threadId"
-          params={buildThreadRouteParams(draftRedirect)}
-          replace
-        />
-      );
+      redirect = { to: draftRedirect };
     } else if (draftRedirect) {
       // Same slot and key as the server route renders, so the swap keeps this instance.
       view = (
@@ -237,25 +241,19 @@ export function ThreadRouteView({
           routeKind="server"
         />
       );
-      redirect = (
-        <Navigate
-          to="/$environmentId/$threadId"
-          params={buildThreadRouteParams(draftRedirect)}
-          replace
-        />
-      );
+      redirect = { to: draftRedirect };
     } else {
-      redirect = <Navigate to="/" replace />;
+      redirect = home;
     }
   } else if (renderState === "unreachable") {
     view = <UnreachableEnvironmentState />;
   } else if (hiddenByTagFilter) {
-    redirect = <Navigate to="/" replace />;
+    redirect = home;
   } else if (loadFailure !== null) {
     view = <ThreadLoadFailedState error={loadFailure} />;
   } else if (offShellBlocked) {
     // Before the shell bootstraps, a listed visible thread can still look off-shell.
-    if (bootstrapComplete && unlistedThread !== null) redirect = <Navigate to="/" replace />;
+    if (bootstrapComplete && unlistedThread !== null) redirect = home;
   } else if (poppedOut) {
     view = <PoppedOutThreadState threadRef={target.threadRef} />;
   } else if (renderState === "ready" || (renderState === "loading" && serverThreadShell !== null)) {
@@ -269,15 +267,35 @@ export function ThreadRouteView({
     );
   }
 
+  const leaveKey =
+    background || redirect === null
+      ? null
+      : redirect.to === null
+        ? "home"
+        : scopedThreadKey(redirect.to);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a pane's tab in the layout store follows the redirect, which the router takes only for the focused pane
+  useEffect(() => {
+    if (leaveKey === null) return;
+    leaveTab(leaveKey === "home" ? null : parseScopedThreadKey(leaveKey));
+  }, [leaveKey]);
+
   return (
     <SidebarInset
       className="h-svh min-h-0 overflow-hidden overscroll-y-none md:h-dvh"
       inert={background}
     >
-      <BackgroundThreadContext value={background}>
+      <BackgroundThreadContext value={background || standby}>
         <HiddenThreadContext value={background}>{view}</HiddenThreadContext>
       </BackgroundThreadContext>
-      {background ? null : redirect}
+      {background || standby || redirect === null ? null : redirect.to === null ? (
+        <Navigate to="/" replace />
+      ) : (
+        <Navigate
+          to="/$environmentId/$threadId"
+          params={buildThreadRouteParams(redirect.to)}
+          replace
+        />
+      )}
     </SidebarInset>
   );
 }

@@ -24,6 +24,14 @@ function claim(event: KeyboardEvent): void {
   event.stopPropagation();
 }
 
+/**
+ * A thread's side panel has tabs of its own inside the thread's tab. With focus in it, the tab
+ * commands are the panel's, which the chat handles as it does without panes.
+ */
+function sidePanelFocused(): boolean {
+  return document.activeElement?.closest("[data-preview-panel-mode]") != null;
+}
+
 function focusTab(router: AnyRouter, change: typeof focusAdjacentLayoutTab, delta: 1 | -1) {
   const layout = useLayoutStore.getState().layout;
   const next = selectFocusedTab(change(layout, delta));
@@ -74,12 +82,13 @@ export function registerLayoutShortcuts(router: AnyRouter): () => void {
   return registerCommands(
     {
       "rightPanel.new": (event) => {
+        if (sidePanelFocused()) return false;
         claim(event);
         if (!event.repeat) openNewTab();
       },
       "rightPanel.close": (event) => {
         const tab = selectFocusedTab(useLayoutStore.getState().layout);
-        if (!tab) return false;
+        if (!tab || sidePanelFocused()) return false;
         claim(event);
         if (!event.repeat) closeTabFromUser(router, tab.id);
       },
@@ -94,7 +103,7 @@ export function registerLayoutShortcuts(router: AnyRouter): () => void {
     },
     {
       capture: true,
-      // Tabs exist whether or not a thread's panel is open.
+      // The pane's tabs exist whether or not a thread's panel is open.
       context: () => ({ rightPanelOpen: true }),
       onKeyDown: (event) => onLayoutChord(router, event),
     },

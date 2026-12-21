@@ -7,23 +7,14 @@ import type { ScopedThreadRef } from "@t3tools/contracts";
 
 import type { ThreadRouteTarget } from "../threadRoutes";
 
-/**
- * The surface id of a thread's terminal (mod+J): its sessions live in `terminalUiStateStore`.
- * Every other surface id names a `rightPanelStore` surface of the thread.
- */
-export const THREAD_TERMINAL_SURFACE_ID = "thread-terminal";
-
 export type LayoutPageKind = "pull-requests" | "issues";
 
 export type LayoutTabContent =
+  /** A thread with its panels and terminal, which split the tab rather than take tabs. */
   | { kind: "chat"; target: ThreadRouteTarget }
   | { kind: LayoutPageKind }
-  /** An empty tab: pick a thread, a page, or a surface for `context`, the thread it came from. */
-  | { kind: "launcher"; id: string; context: ThreadRouteTarget | null }
-  /** One surface of a thread; what it shows lives in `rightPanelStore` under `surfaceId`. */
-  | { kind: "surface"; threadRef: ScopedThreadRef; surfaceId: string };
-
-export type LayoutSurfaceContent = Extract<LayoutTabContent, { kind: "surface" }>;
+  /** An empty tab: pick a thread or a page. */
+  | { kind: "launcher"; id: string };
 
 export interface LayoutTab {
   id: string;
@@ -92,8 +83,8 @@ function createLayoutId(prefix: string): string {
   return `${prefix}:${random}${idCounter.toString(36)}`;
 }
 
-export function createLauncherContent(context: ThreadRouteTarget | null): LayoutTabContent {
-  return { kind: "launcher", id: createLayoutId("launcher"), context };
+export function createLauncherContent(): LayoutTabContent {
+  return { kind: "launcher", id: createLayoutId("launcher") };
 }
 
 function createLayoutTab(content: LayoutTabContent): LayoutTab {
@@ -119,23 +110,14 @@ export function layoutTabContentKey(content: LayoutTabContent): string {
       return `chat:${targetKey(content.target)}`;
     case "launcher":
       return `launcher:${content.id}`;
-    case "surface":
-      return `surface:${scopedThreadKey(content.threadRef)}:${content.surfaceId}`;
     default:
       return content.kind;
   }
 }
 
-export function surfaceContent(
-  threadRef: ScopedThreadRef,
-  surfaceId: string,
-): LayoutSurfaceContent {
-  return { kind: "surface", threadRef, surfaceId };
-}
-
 /** The default layout: one pane with one blank tab, which the first opened chat fills. */
 export function createLayoutState(): LayoutState {
-  const pane = createPane([createLayoutTab(createLauncherContent(null))]);
+  const pane = createPane([createLayoutTab(createLauncherContent())]);
   return { columns: [createColumn(pane)], focusedPaneId: pane.id, closed: [] };
 }
 
@@ -198,16 +180,6 @@ export function findChatTabs(state: LayoutState, key: string): LayoutTabLocation
   return allLayoutPanes(state).flatMap((pane) =>
     pane.tabs.flatMap((tab) =>
       tab.content.kind === "chat" && targetKey(tab.content.target) === key
-        ? [findLayoutTab(state, tab.id)!]
-        : [],
-    ),
-  );
-}
-
-export function findSurfaceTabs(state: LayoutState, threadKey: string): LayoutTabLocation[] {
-  return allLayoutPanes(state).flatMap((pane) =>
-    pane.tabs.flatMap((tab) =>
-      tab.content.kind === "surface" && scopedThreadKey(tab.content.threadRef) === threadKey
         ? [findLayoutTab(state, tab.id)!]
         : [],
     ),
@@ -285,15 +257,6 @@ export function focusLayoutTab(state: LayoutState, tabId: string): LayoutState {
           pane.id === found.pane.id ? { ...pane, activeTabId: tabId } : pane,
         );
   return focusLayoutPane(activated, found.pane.id);
-}
-
-/** Shows the tab in its pane without moving focus there. */
-export function activateLayoutTab(state: LayoutState, tabId: string): LayoutState {
-  const found = findLayoutTab(state, tabId);
-  if (!found || found.pane.activeTabId === tabId) return state;
-  return mapPanes(state, (pane) =>
-    pane.id === found.pane.id ? { ...pane, activeTabId: tabId } : pane,
-  );
 }
 
 /** Next or previous tab of the focused pane, wrapping. */
@@ -468,8 +431,8 @@ export function closeLayoutTab(
   if (!found) return state;
   const closed = options.remember === false ? state.closed : rememberClosed(state, found);
   if (countLayoutTabs(state) === 1) {
-    if (found.tab.content.kind === "launcher" && found.tab.content.context === null) return state;
-    const blank = createLayoutTab(createLauncherContent(null));
+    if (found.tab.content.kind === "launcher") return state;
+    const blank = createLayoutTab(createLauncherContent());
     const next = mapPanes(state, (pane) =>
       pane.id === found.pane.id ? { ...pane, tabs: [blank], activeTabId: blank.id } : pane,
     );
@@ -489,11 +452,7 @@ export function closeLayoutTab(
 export function canCloseLayoutTab(state: LayoutState, tabId: string): boolean {
   const found = findLayoutTab(state, tabId);
   if (!found) return false;
-  return !(
-    countLayoutTabs(state) === 1 &&
-    found.tab.content.kind === "launcher" &&
-    found.tab.content.context === null
-  );
+  return !(countLayoutTabs(state) === 1 && found.tab.content.kind === "launcher");
 }
 
 export function closeLayoutTabs(
@@ -732,16 +691,9 @@ function decodeContent(value: unknown): LayoutTabContent | null {
     case "pull-requests":
     case "issues":
       return { kind: record.kind };
-    case "launcher": {
-      const context = record.context === null ? null : decodeTarget(record.context);
-      return typeof record.id === "string" ? { kind: "launcher", id: record.id, context } : null;
-    }
-    case "surface": {
-      const threadRef = decodeRef(record.threadRef);
-      return threadRef && typeof record.surfaceId === "string"
-        ? { kind: "surface", threadRef, surfaceId: record.surfaceId }
-        : null;
-    }
+    case "launcher":
+      return typeof record.id === "string" ? { kind: "launcher", id: record.id } : null;
+    // A saved layout's panel tabs go: a thread's panels are part of its tab.
     default:
       return null;
   }

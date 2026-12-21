@@ -22,13 +22,11 @@ import {
   showLayoutChatPreview,
   splitLayoutPane,
   targetKey,
-  THREAD_TERMINAL_SURFACE_ID,
   type LayoutState,
   type LayoutTabContent,
 } from "./layoutModel";
 import { DraftId } from "../composerDraftStore";
 import { showRouteInLayout } from "./layoutRuntime";
-import { syncSurfaceTabs, type ThreadSurfaceSnapshot } from "./surfaceSync";
 
 const environmentId = EnvironmentId.make("local");
 const threadRef = scopeThreadRef(environmentId, ThreadId.make("thread"));
@@ -38,8 +36,8 @@ const otherChat: LayoutTabContent = {
   kind: "chat",
   target: { kind: "server", threadRef: otherRef },
 };
-const diff: LayoutTabContent = { kind: "surface", threadRef, surfaceId: "diff" };
-const files: LayoutTabContent = { kind: "surface", threadRef, surfaceId: "files" };
+const pulls: LayoutTabContent = { kind: "pull-requests" };
+const issues: LayoutTabContent = { kind: "issues" };
 const thirdChat: LayoutTabContent = {
   kind: "chat",
   target: { kind: "server", threadRef: scopeThreadRef(environmentId, ThreadId.make("third")) },
@@ -49,11 +47,9 @@ const kinds = (state: LayoutState) =>
   state.columns.map((column) =>
     column.panes.map((pane) =>
       pane.tabs.map((tab) =>
-        tab.content.kind === "surface"
-          ? tab.content.surfaceId
-          : tab.content.kind === "chat" && tab.content.target.kind === "server"
-            ? `chat:${tab.content.target.threadRef.threadId}`
-            : tab.content.kind,
+        tab.content.kind === "chat" && tab.content.target.kind === "server"
+          ? `chat:${tab.content.target.threadRef.threadId}`
+          : tab.content.kind,
       ),
     ),
   );
@@ -66,9 +62,7 @@ const previews = (state: LayoutState) =>
         const name =
           tab.content.kind === "chat" && tab.content.target.kind === "server"
             ? tab.content.target.threadRef.threadId
-            : tab.content.kind === "surface"
-              ? tab.content.surfaceId
-              : tab.content.kind;
+            : tab.content.kind;
         return tab.preview ? `~${name}` : name;
       }),
     ),
@@ -105,18 +99,18 @@ describe("layoutModel", () => {
   });
 
   it("opens a column beside the focused pane and splits a pane down", () => {
-    let state = openLayoutColumn(withChat(), diff);
-    expect(kinds(state)).toEqual([[["chat:thread"]], [["diff"]]]);
+    let state = openLayoutColumn(withChat(), pulls);
+    expect(kinds(state)).toEqual([[["chat:thread"]], [["pull-requests"]]]);
     expect(state.columns.map((column) => column.width)).toEqual([0.5, 0.5]);
-    state = splitLayoutPane(state, files, "down");
-    expect(kinds(state)).toEqual([[["chat:thread"]], [["diff"], ["files"]]]);
+    state = splitLayoutPane(state, issues, "down");
+    expect(kinds(state)).toEqual([[["chat:thread"]], [["pull-requests"], ["issues"]]]);
     expect(state.columns[1]!.panes.map((pane) => pane.size)).toEqual([0.5, 0.5]);
   });
 
   it("closing a pane's last tab drops the pane and its column, and focus moves to a neighbor", () => {
-    const state = openLayoutColumn(withChat(), diff);
-    const diffTab = findLayoutTabByContent(state, diff)!.tab;
-    const closed = closeLayoutTab(state, diffTab.id);
+    const state = openLayoutColumn(withChat(), pulls);
+    const pullsTab = findLayoutTabByContent(state, pulls)!.tab;
+    const closed = closeLayoutTab(state, pullsTab.id);
     expect(kinds(closed)).toEqual([[["chat:thread"]]]);
     expect(closed.columns[0]!.width).toBe(1);
     expect(selectFocusedTab(closed)?.content).toEqual(chat);
@@ -142,23 +136,23 @@ describe("layoutModel", () => {
   });
 
   it("reorders within a pane and moves tabs between panes", () => {
-    let state = openLayoutTab(openLayoutTab(withChat(), otherChat), diff);
-    const diffId = findLayoutTabByContent(state, diff)!.tab.id;
-    state = moveLayoutTab(state, diffId, {
+    let state = openLayoutTab(openLayoutTab(withChat(), otherChat), pulls);
+    const pullsId = findLayoutTabByContent(state, pulls)!.tab.id;
+    state = moveLayoutTab(state, pullsId, {
       kind: "pane",
       paneId: state.columns[0]!.panes[0]!.id,
       index: 0,
     });
-    expect(kinds(state)).toEqual([[["diff", "chat:thread", "chat:other"]]]);
+    expect(kinds(state)).toEqual([[["pull-requests", "chat:thread", "chat:other"]]]);
 
-    state = moveLayoutTab(state, diffId, {
+    state = moveLayoutTab(state, pullsId, {
       kind: "split",
       paneId: state.columns[0]!.panes[0]!.id,
       side: "right",
     });
-    expect(kinds(state)).toEqual([[["chat:thread", "chat:other"]], [["diff"]]]);
-    state = moveLayoutTab(state, diffId, { kind: "pane", paneId: state.columns[0]!.panes[0]!.id });
-    expect(kinds(state)).toEqual([[["chat:thread", "chat:other", "diff"]]]);
+    expect(kinds(state)).toEqual([[["chat:thread", "chat:other"]], [["pull-requests"]]]);
+    state = moveLayoutTab(state, pullsId, { kind: "pane", paneId: state.columns[0]!.panes[0]!.id });
+    expect(kinds(state)).toEqual([[["chat:thread", "chat:other", "pull-requests"]]]);
   });
 
   it("refuses to split a pane's only tab off itself", () => {
@@ -170,7 +164,7 @@ describe("layoutModel", () => {
   });
 
   it("clamps column resizes", () => {
-    const state = resizeLayoutColumns(openLayoutColumn(withChat(), diff), 0, 0.99);
+    const state = resizeLayoutColumns(openLayoutColumn(withChat(), pulls), 0, 0.99);
     expect(state.columns[0]!.width).toBeCloseTo(0.88);
   });
 
@@ -193,24 +187,20 @@ describe("layoutModel", () => {
   });
 
   it("keeps a preview that moves, and a draft promoted in a preview stays one", () => {
-    const state = openLayoutTab(previewing(chat), diff);
+    const state = openLayoutTab(previewing(chat), pulls);
     const previewId = findLayoutTabByContent(state, chat)!.tab.id;
     const paneId = state.focusedPaneId!;
     // Dropped where it already is: still a preview.
     const unmoved = moveLayoutTab(state, previewId, { kind: "pane", paneId, index: 0 });
-    expect(previews(unmoved)).toEqual([[["~thread", "diff"]]]);
+    expect(previews(unmoved)).toEqual([[["~thread", "pull-requests"]]]);
     const reordered = moveLayoutTab(state, previewId, { kind: "pane", paneId, index: 1 });
-    expect(previews(reordered)).toEqual([[["diff", "thread"]]]);
+    expect(previews(reordered)).toEqual([[["pull-requests", "thread"]]]);
     const split = moveLayoutTab(state, previewId, { kind: "split", paneId, side: "right" });
-    expect(previews(split)).toEqual([[["diff"]], [["thread"]]]);
+    expect(previews(split)).toEqual([[["pull-requests"]], [["thread"]]]);
     const promoted = replaceLayoutTabContent(state, previewId, otherChat);
-    expect(previews(promoted)).toEqual([[["~other", "diff"]]]);
-    const blanked = replaceLayoutTabContent(state, previewId, {
-      kind: "launcher",
-      id: "l",
-      context: null,
-    });
-    expect(previews(blanked)).toEqual([[["launcher", "diff"]]]);
+    expect(previews(promoted)).toEqual([[["~other", "pull-requests"]]]);
+    const blanked = replaceLayoutTabContent(state, previewId, { kind: "launcher", id: "l" });
+    expect(previews(blanked)).toEqual([[["launcher", "pull-requests"]]]);
   });
 
   it("a message sent from a chat keeps its preview tab, a draft's through its promotion", () => {
@@ -218,24 +208,29 @@ describe("layoutModel", () => {
       kind: "chat",
       target: { kind: "draft", draftId: DraftId.make("draft") },
     };
-    const state = openLayoutTab(previewing(draft), diff);
+    const state = openLayoutTab(previewing(draft), pulls);
     const tabId = findLayoutTabByContent(state, draft)!.tab.id;
     const kept = keepLayoutChatTabs(state, "draft:draft");
-    expect(previews(kept)).toEqual([[["chat", "diff"]]]);
-    expect(previews(replaceLayoutTabContent(kept, tabId, chat))).toEqual([[["thread", "diff"]]]);
+    expect(previews(kept)).toEqual([[["chat", "pull-requests"]]]);
+    expect(previews(replaceLayoutTabContent(kept, tabId, chat))).toEqual([
+      [["thread", "pull-requests"]],
+    ]);
     // Already kept, or no tab for that chat: nothing changes.
     expect(keepLayoutChatTabs(kept, "draft:draft")).toBe(kept);
     expect(keepLayoutChatTabs(state, targetKey({ kind: "server", threadRef }))).toBe(state);
   });
 
   it("moves a tab to a new column right of its own, but not the window's only pane's only tab", () => {
-    const state = openLayoutTab(withChat(), diff);
-    const diffId = findLayoutTabByContent(state, diff)!.tab.id;
-    const moved = moveLayoutTabToNewColumn(state, diffId);
-    expect(kinds(moved)).toEqual([[["chat:thread"]], [["diff"]]]);
-    expect(selectFocusedTab(moved)?.id).toBe(diffId);
+    const state = openLayoutTab(withChat(), pulls);
+    const pullsId = findLayoutTabByContent(state, pulls)!.tab.id;
+    const moved = moveLayoutTabToNewColumn(state, pullsId);
+    expect(kinds(moved)).toEqual([[["chat:thread"]], [["pull-requests"]]]);
+    expect(selectFocusedTab(moved)?.id).toBe(pullsId);
     // Its pane's last tab moves too, and the column it leaves closes.
-    expect(kinds(moveLayoutTabToNewColumn(moved, diffId))).toEqual([[["chat:thread"]], [["diff"]]]);
+    expect(kinds(moveLayoutTabToNewColumn(moved, pullsId))).toEqual([
+      [["chat:thread"]],
+      [["pull-requests"]],
+    ]);
     const lone = withChat();
     expect(moveLayoutTabToNewColumn(lone, selectFocusedTab(lone)!.id)).toBe(lone);
   });
@@ -248,12 +243,14 @@ describe("layoutModel", () => {
   });
 
   it("restores a closed preview as a preview, unless its pane has another", () => {
-    const state = openLayoutTab(previewing(chat), diff);
+    const state = openLayoutTab(previewing(chat), pulls);
     const closed = closeLayoutTab(state, findLayoutTabByContent(state, chat)!.tab.id);
-    expect(previews(restoreClosedLayoutTab(closed))).toEqual([[["~thread", "diff"]]]);
+    expect(previews(restoreClosedLayoutTab(closed))).toEqual([[["~thread", "pull-requests"]]]);
     const busy = showLayoutChatPreview(closed, selectFocusedTab(closed)!.id, otherChat);
-    expect(previews(busy)).toEqual([[["diff", "~other"]]]);
-    expect(previews(restoreClosedLayoutTab(busy))).toEqual([[["thread", "diff", "~other"]]]);
+    expect(previews(busy)).toEqual([[["pull-requests", "~other"]]]);
+    expect(previews(restoreClosedLayoutTab(busy))).toEqual([
+      [["thread", "pull-requests", "~other"]],
+    ]);
   });
 
   it("decodes the preview flag, and makes each pane's shown chat its preview in old saves", () => {
@@ -281,121 +278,30 @@ describe("layoutModel", () => {
   });
 
   it("decodes a saved layout and drops what it does not recognize", () => {
-    const saved = JSON.parse(JSON.stringify(openLayoutColumn(withChat(), diff))) as LayoutState;
+    const saved = JSON.parse(JSON.stringify(openLayoutColumn(withChat(), pulls))) as LayoutState;
     expect(decodePersistedLayoutState(saved)).toEqual(saved);
     const broken = {
       ...saved,
       columns: [
         ...saved.columns,
-        { id: "c", width: 1, panes: [{ id: "p", tabs: [{ id: "t", content: { kind: "x" } }] }] },
+        {
+          id: "c",
+          width: 1,
+          panes: [
+            {
+              id: "p",
+              // Saved when a thread's panels were tabs: they are part of its tab now.
+              tabs: [{ id: "t", content: { kind: "surface", threadRef, surfaceId: "diff" } }],
+            },
+          ],
+        },
       ],
       focusedPaneId: "missing",
     };
     const decoded = decodePersistedLayoutState(broken);
-    expect(kinds(decoded)).toEqual([[["chat:thread"]], [["diff"]]]);
+    expect(kinds(decoded)).toEqual([[["chat:thread"]], [["pull-requests"]]]);
     expect(decoded.focusedPaneId).toBe(saved.columns[0]!.panes[0]!.id);
     expect(kinds(decodePersistedLayoutState("garbage"))).toEqual([[["launcher"]]]);
-  });
-});
-
-describe("syncSurfaceTabs", () => {
-  const options = {
-    sidePanePlacement: "beside-chat",
-    terminalPlacement: "attached-below",
-  } as const;
-  const snapshot = (
-    surfaceIds: string[],
-    activeSurfaceId: string | null = null,
-  ): ThreadSurfaceSnapshot => ({
-    threadRef,
-    chatKey: "local:thread",
-    surfaceIds,
-    activeSurfaceId,
-  });
-
-  it("opens a thread's surfaces beside its chat and its terminal below", () => {
-    const state = syncSurfaceTabs(
-      withChat(),
-      [snapshot(["diff", "files", THREAD_TERMINAL_SURFACE_ID], "files")],
-      options,
-    );
-    expect(kinds(state)).toEqual([
-      [["chat:thread"], [THREAD_TERMINAL_SURFACE_ID]],
-      [["diff", "files"]],
-    ]);
-    const sidePane = state.columns[1]!.panes[0]!;
-    expect(sidePane.tabs.find((tab) => tab.id === sidePane.activeTabId)?.content).toEqual(files);
-    // Focus stays on the chat.
-    expect(selectFocusedTab(state)?.content).toEqual(chat);
-  });
-
-  it("drops tabs whose surface closed, and the panes they leave empty", () => {
-    const open = syncSurfaceTabs(withChat(), [snapshot(["diff"])], options);
-    expect(kinds(syncSurfaceTabs(open, [snapshot([])], options))).toEqual([[["chat:thread"]]]);
-  });
-
-  it("drops surface tabs of threads that left the layout", () => {
-    const open = syncSurfaceTabs(withChat(), [snapshot(["diff"])], options);
-    expect(kinds(syncSurfaceTabs(open, [], options))).toEqual([[["chat:thread"]]]);
-  });
-
-  it("shows the store's active surface only when it changes", () => {
-    let state = syncSurfaceTabs(withChat(), [snapshot(["diff", "files"], "diff")], {
-      ...options,
-      sidePanePlacement: "new-tab",
-    });
-    const pane = state.columns[0]!.panes[0]!;
-    const chatTab = pane.tabs.find((tab) => tab.content.kind === "chat")!;
-    state = {
-      ...state,
-      columns: [{ ...state.columns[0]!, panes: [{ ...pane, activeTabId: chatTab.id }] }],
-    };
-    const previousActive = new Map([["local:thread", "diff"]]);
-    const unchanged = syncSurfaceTabs(state, [snapshot(["diff", "files"], "diff")], {
-      ...options,
-      previousActive,
-    });
-    expect(unchanged).toBe(state);
-    const changed = syncSurfaceTabs(state, [snapshot(["diff", "files"], "files")], {
-      ...options,
-      previousActive,
-    });
-    expect(selectFocusedTab(changed)?.content).toEqual(files);
-  });
-
-  it("a launcher waiting for the thread's next surface turns into it", () => {
-    const state = openLayoutColumn(withChat(), { kind: "launcher", id: "l", context: null });
-    const launcherId = selectFocusedTab(state)!.id;
-    const synced = syncSurfaceTabs(state, [snapshot(["diff"])], {
-      ...options,
-      pendingLauncher: { tabId: launcherId, threadKey: "local:thread" },
-    });
-    expect(kinds(synced)).toEqual([[["chat:thread"]], [["diff"]]]);
-  });
-
-  it("puts a reopened surface back in the pane it closed from", () => {
-    let state = syncSurfaceTabs(withChat(), [snapshot(["diff", "files"])], options);
-    const filesId = findLayoutTabByContent(state, files)!.tab.id;
-    state = moveLayoutTab(state, filesId, {
-      kind: "split",
-      paneId: state.columns[1]!.panes[0]!.id,
-      side: "down",
-    });
-    state = closeLayoutTab(state, findLayoutTabByContent(state, files)!.tab.id);
-    state = syncSurfaceTabs(state, [snapshot(["diff"])], options);
-    state = splitLayoutPane(
-      state,
-      { kind: "launcher", id: "keep", context: null },
-      "down",
-      state.columns[1]!.panes[0]!.id,
-    );
-    const keptPaneId = state.columns[1]!.panes[1]!.id;
-    // Closed from a pane that no longer exists: it opens beside its siblings instead.
-    expect(kinds(syncSurfaceTabs(state, [snapshot(["diff", "files"])], options))[1]).toEqual([
-      ["diff", "files"],
-      ["launcher"],
-    ]);
-    expect(keptPaneId).toBeTruthy();
   });
 });
 

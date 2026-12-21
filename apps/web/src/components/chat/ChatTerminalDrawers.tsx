@@ -7,6 +7,7 @@ import {
 import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useComposerDraftStore } from "../../composerDraftStore";
+import { usePaneHosted } from "../../layout/layoutRuntime";
 import { useOwnerWindow } from "../../lib/ownerWindow";
 import type { TerminalContextSelection } from "../../lib/terminalContext";
 import { usePanelAnimationSettings, usePanelPresence } from "../../panelAnimations";
@@ -40,7 +41,8 @@ interface ChatTerminalDrawersProps {
 /**
  * Keeps terminal drawers mounted for recently open threads, so switching back to one finds its
  * sessions as they were. A terminal has one view: a thread in its own window is mounted there
- * only, so the main window drops its drawer and a pop-out keeps no drawer but its own.
+ * only, so the main window drops its drawer and a pop-out keeps no drawer but its own. So does a
+ * layout pane, beside which another pane may show any of those threads.
  */
 export function ChatTerminalDrawers(props: ChatTerminalDrawersProps) {
   const { activeThreadKey } = props;
@@ -69,11 +71,13 @@ export function ChatTerminalDrawers(props: ChatTerminalDrawersProps) {
   );
   const [mountedTerminalThreadKeys, setMountedTerminalThreadKeys] = useState<string[]>([]);
   const inMainWindow = useOwnerWindow() === window;
+  const paneHosted = usePaneHosted();
+  const keepsOtherThreads = inMainWindow && !paneHosted;
   const poppedOutThreadKeys = useThreadPopoutStore(
     useShallow((state) => state.popouts.map((popout) => popout.key)),
   );
   const existingOpenTerminalThreadKeys = (() => {
-    if (!inMainWindow) return [];
+    if (!keepsOtherThreads) return [];
     const existingThreadKeys = new Set<string>([...serverThreadKeys, ...draftThreadKeys]);
     return openTerminalThreadKeys.filter(
       (nextThreadKey) =>

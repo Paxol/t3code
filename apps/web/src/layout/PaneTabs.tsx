@@ -1,18 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
-import { scopedThreadKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
-import { formatFilePathForClipboard } from "@t3tools/client-runtime/media-actions";
+import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import type { ContextMenuItem, ScopedThreadRef } from "@t3tools/contracts";
-import { resolveWorkspaceFilePath } from "@t3tools/shared/path";
 import { type AnyRouter, useRouter } from "@tanstack/react-router";
 import { type M, msg, useGT, useMessages } from "gt-react";
-import {
-  CircleDotIcon,
-  MessageSquareIcon,
-  PlusIcon,
-  SquareDashedIcon,
-  SquareTerminalIcon,
-  XIcon,
-} from "lucide-react";
+import { CircleDotIcon, MessageSquareIcon, PlusIcon, SquareDashedIcon, XIcon } from "lucide-react";
 import {
   useEffect,
   useRef,
@@ -21,33 +12,22 @@ import {
   type MouseEvent as ReactMouseEvent,
 } from "react";
 
-import { previewRuntimeTabId } from "../browser/previewRuntimeTabId";
 import { canShareWithGuestAtom } from "../components/chat/guestShareAvailability";
-import { previewBridge } from "../components/preview/previewBridge";
-import { SurfaceIcon, surfaceTitle, tabMuteMenuItem } from "../components/RightPanelTabs";
-import { toastManager } from "../components/ui/toast";
 import { useComposerDraftStore } from "../composerDraftStore";
 import { contextMenuSourceOf } from "../contextMenuSource";
-import { writeTextToClipboard } from "../hooks/useCopyToClipboard";
-import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
 import { useThreadActionMenu } from "../hooks/useThreadActionMenu";
-import { useTheme } from "../hooks/useTheme";
 import { PullRequestGlyph } from "../components/pullRequest/pullRequestIcons";
 import { cn } from "../lib/utils";
 import { readLocalApi } from "../localApi";
-import { readThreadPreviewState, useThreadPreviewState } from "../previewStateStore";
-import { isPreviewFileSurface, useRightPanelStore } from "../rightPanelStore";
-import { readProject, readThreadShell, useProject, useQuietThreadShell } from "../state/entities";
+import { useProject, useQuietThreadShell } from "../state/entities";
 import { workspaceTitlebarClassNames } from "./layoutChrome";
 import {
   allLayoutPanes,
   canCloseLayoutTab,
   findLayoutTab,
   moveLayoutTab,
-  THREAD_TERMINAL_SURFACE_ID,
   type LayoutPane,
   type LayoutState,
-  type LayoutSurfaceContent,
   type LayoutTab,
 } from "./layoutModel";
 import {
@@ -63,11 +43,12 @@ import {
 import { useLayoutStore } from "./layoutStore";
 import { beginTabDrag, endTabDrag, readDraggedTabId } from "./tabDrag";
 
-const EMPTY_LABELS: ReadonlyMap<string, string> = new Map();
+/** Leaves the title bar room above the tabs to drag the window by. */
+const PANE_TAB_HEIGHT_CLASS = "h-[calc(var(--workspace-topbar-height)-0.75rem)]";
 
 export function PaneTabs(props: {
   readonly pane: LayoutPane;
-  readonly focused: boolean;
+  readonly dimmed: boolean;
   readonly titlebar: { readonly first: boolean; readonly last: boolean } | null;
 }) {
   const { pane } = props;
@@ -105,8 +86,10 @@ export function PaneTabs(props: {
       aria-orientation="horizontal"
       data-layout-pane-strip=""
       className={cn(
-        "flex shrink-0 items-center gap-0.5 border-b border-border/60 px-1.5",
-        props.titlebar ? workspaceTitlebarClassNames(props.titlebar) : "h-9",
+        "relative flex shrink-0 items-end",
+        props.titlebar
+          ? workspaceTitlebarClassNames(props.titlebar)
+          : "h-[calc(var(--workspace-topbar-height)-0.5rem)]",
       )}
       onDragOver={(event) => onDragOver(event, pane.tabs.length)}
       onDragLeave={(event) => {
@@ -117,14 +100,20 @@ export function PaneTabs(props: {
         if (event.target === event.currentTarget) openNewTab();
       }}
     >
-      {/* Hugs its tabs so the + follows the last one, and scrolls once they overflow. */}
-      <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
+      {pane.tabs[0]?.id === pane.activeTabId ? (
+        // With no inline offset it sits at the strip's content start, after any title bar
+        // inset: right under a first active tab, where it squares the pane's corner.
+        <span aria-hidden className="pointer-events-none absolute top-full size-3.5 pane-surface" />
+      ) : null}
+      {/* Hugs its tabs so the + follows the last one, and scrolls once they overflow. Its
+          padding keeps the active tab's feet inside the scroll clip. */}
+      <div className="-mx-2.5 flex min-w-0 items-center gap-0.5 overflow-x-auto px-2.5 [scrollbar-width:none]">
         {pane.tabs.map((tab, index) => (
           <PaneTab
             key={tab.id}
             tab={tab}
             active={tab.id === pane.activeTabId}
-            paneFocused={props.focused}
+            paneDimmed={props.dimmed}
             dropBefore={dropIndex === index}
             onDragOver={(event) => {
               event.stopPropagation();
@@ -138,12 +127,15 @@ export function PaneTabs(props: {
           />
         ))}
         {dropIndex === pane.tabs.length ? (
-          <span aria-hidden className="h-4 w-0.5 shrink-0 rounded-full bg-primary" />
+          <span aria-hidden className="h-5 w-0.5 shrink-0 rounded-full bg-primary" />
         ) : null}
       </div>
       <button
         type="button"
-        className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-accent/60 hover:text-foreground [-webkit-app-region:no-drag]"
+        className={cn(
+          "ms-0.5 flex w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:text-foreground [-webkit-app-region:no-drag]",
+          PANE_TAB_HEIGHT_CLASS,
+        )}
         aria-label={gt`New tab`}
         onClick={() => {
           useLayoutStore.getState().update((layout) => ({ ...layout, focusedPaneId: pane.id }));
@@ -159,7 +151,7 @@ export function PaneTabs(props: {
 type PaneTabProps = {
   readonly tab: LayoutTab;
   readonly active: boolean;
-  readonly paneFocused: boolean;
+  readonly paneDimmed: boolean;
   readonly dropBefore: boolean;
   readonly onDragOver: (event: DragEvent<HTMLDivElement>) => void;
   readonly onDrop: (event: DragEvent<HTMLDivElement>) => void;
@@ -169,7 +161,6 @@ type OpenTabMenu = (event: ReactMouseEvent) => void;
 
 function PaneTab(props: PaneTabProps) {
   const { content } = props.tab;
-  if (content.kind === "surface") return <SurfacePaneTab {...props} content={content} />;
   if (content.kind === "chat" && content.target.kind === "server") {
     return <ThreadPaneTab {...props} threadRef={content.target.threadRef} />;
   }
@@ -221,35 +212,6 @@ function ThreadPaneTab(props: PaneTabProps & { readonly threadRef: ScopedThreadR
       }}
     />
   );
-}
-
-function SurfacePaneTab(props: PaneTabProps & { readonly content: LayoutSurfaceContent }) {
-  const { tab, content } = props;
-  const router = useRouter();
-  const m = useMessages();
-  const openInMainView = useOpenSurfaceInMainView(content.threadRef);
-  const openMenu: OpenTabMenu = (event) => {
-    const own = surfaceTabMenu(content, m);
-    const layoutItems = buildLayoutTabMenuItems(useLayoutStore.getState().layout, tab.id, m);
-    showTabMenu(
-      event,
-      [
-        ...own.items,
-        ...layoutItems.map((item, index) =>
-          index === 0 && own.items.length > 0 ? { ...item, separatorBefore: true } : item,
-        ),
-      ],
-      (id) => {
-        if (isLayoutTabMenuId(id)) runLayoutTabMenuAction(router, id, tab.id);
-        else if (id === "open-in-main-view") {
-          if (own.surface?.kind === "thread" || own.surface?.kind === "linked-thread") {
-            openInMainView(own.surface);
-          }
-        } else own.run(id);
-      },
-    );
-  };
-  return <PaneTabView {...props} label={useSurfaceTabLabel(content)} onOpenMenu={openMenu} />;
 }
 
 function showTabMenu<T extends string>(
@@ -331,73 +293,12 @@ function runLayoutTabMenuAction(router: AnyRouter, action: LayoutTabMenuId, tabI
   }
 }
 
-type SurfaceTabMenuId = "open-in-main-view" | "keep-open" | "copy-path" | "toggle-mute";
-
-/** A surface's own actions, as its tab in the right panel offers them. */
-function surfaceTabMenu(content: LayoutSurfaceContent, m: M) {
-  const { threadRef, surfaceId } = content;
-  const surface =
-    useRightPanelStore
-      .getState()
-      .byThreadKey[scopedThreadKey(threadRef)]?.surfaces.find((entry) => entry.id === surfaceId) ??
-    null;
-  const previewState = readThreadPreviewState(threadRef);
-  const previewTabId =
-    surface?.kind === "preview" && surface.resourceId
-      ? (previewState.sessions[surface.resourceId]?.tabId ?? null)
-      : null;
-  const overlay = previewTabId ? (previewState.desktopByTabId[previewTabId] ?? null) : null;
-  const items: ContextMenuItem<SurfaceTabMenuId>[] = [];
-  if (surface?.kind === "thread" || surface?.kind === "linked-thread") {
-    items.push({ id: "open-in-main-view", label: m(msg("Open in main view")) });
-  }
-  if (surface && isPreviewFileSurface(surface)) {
-    items.push({ id: "keep-open", label: m(msg("Keep open")), icon: "pin" });
-  }
-  if (surface?.kind === "file" && surface.attachment === undefined) {
-    items.push({ id: "copy-path", label: m(msg("Copy path")), icon: "copy" });
-  }
-  if (surface?.kind === "preview") {
-    items.push({
-      id: "toggle-mute",
-      ...tabMuteMenuItem({ overlay, canResolveRuntimeTabId: true }, m),
-    });
-  }
-  const run = (action: Exclude<SurfaceTabMenuId, "open-in-main-view">) => {
-    if (action === "keep-open" && surface && isPreviewFileSurface(surface)) {
-      useRightPanelStore.getState().keepFile(threadRef, surface.relativePath);
-    } else if (action === "copy-path" && surface?.kind === "file" && !surface.attachment) {
-      copySurfaceFilePath(threadRef, surface.relativePath, m);
-    } else if (action === "toggle-mute" && previewTabId && overlay) {
-      void previewBridge
-        ?.setAudioMuted(
-          previewRuntimeTabId(threadRef, previewState.serverEpoch, previewTabId),
-          !overlay.audioMuted,
-        )
-        .catch(() => undefined);
-    }
-  };
-  return { surface, items, run };
-}
-
-function copySurfaceFilePath(threadRef: ScopedThreadRef, relativePath: string, m: M): void {
-  const thread = readThreadShell(threadRef);
-  const draft = useComposerDraftStore.getState().getDraftThreadByRef(threadRef);
-  const projectId = thread?.projectId ?? draft?.projectId ?? null;
-  const project =
-    projectId === null ? null : readProject(scopeProjectRef(threadRef.environmentId, projectId));
-  const cwd = thread?.worktreePath ?? draft?.worktreePath ?? project?.workspaceRoot ?? null;
-  void writeTextToClipboard(
-    formatFilePathForClipboard(cwd ? resolveWorkspaceFilePath(relativePath, cwd) : relativePath),
-  ).catch(() => toastManager.add({ type: "error", title: m(msg("Failed to copy path")) }));
-}
-
 function PaneTabView(props: {
   readonly onOpenMenu: OpenTabMenu;
   readonly label: TabLabel;
   readonly tab: LayoutTab;
   readonly active: boolean;
-  readonly paneFocused: boolean;
+  readonly paneDimmed: boolean;
   readonly dropBefore: boolean;
   readonly onDragOver: (event: DragEvent<HTMLDivElement>) => void;
   readonly onDrop: (event: DragEvent<HTMLDivElement>) => void;
@@ -417,7 +318,7 @@ function PaneTabView(props: {
   return (
     <>
       {props.dropBefore ? (
-        <span aria-hidden className="h-4 w-0.5 shrink-0 rounded-full bg-primary" />
+        <span aria-hidden className="h-5 w-0.5 shrink-0 rounded-full bg-primary" />
       ) : null}
       <div
         ref={tabRef}
@@ -449,22 +350,27 @@ function PaneTabView(props: {
           }
         }}
         className={cn(
-          "group/tab relative flex h-6 max-w-44 min-w-0 shrink-0 cursor-pointer items-center gap-1.5 rounded-md pr-1 pl-2 text-xs select-none [-webkit-app-region:no-drag]",
+          "group/tab relative flex max-w-60 min-w-0 shrink-0 cursor-pointer items-center gap-1.75 rounded-t-lg ps-2.5 pe-1.5 text-control select-none [-webkit-app-region:no-drag]",
+          PANE_TAB_HEIGHT_CLASS,
+          // An unfocused pane's labels step down a tier, so only the focused pane's tab reads strong.
           active
-            ? props.paneFocused
-              ? "bg-accent text-foreground"
-              : "bg-accent/60 text-foreground"
-            : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+            ? cn("surface-pane-tab", props.paneDimmed ? "text-muted-foreground" : "text-foreground")
+            : cn(
+                "hover:bg-background/45 hover:text-foreground",
+                props.paneDimmed ? "text-muted-foreground/70" : "text-muted-foreground",
+              ),
         )}
       >
-        <span className="relative flex shrink-0 items-center">{label.icon}</span>
+        <span className="relative flex shrink-0 items-center [&>img]:size-3.5 [&>svg]:size-3.5">
+          {label.icon}
+        </span>
         <span className={cn("truncate", tab.preview && "pe-0.5 italic")}>{label.title}</span>
         <button
           type="button"
           tabIndex={-1}
           aria-label={gt`Close ${{ title: label.title }}`}
           className={cn(
-            "flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-sm hover:bg-muted",
+            "flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm hover:bg-accent",
             active ? "opacity-100" : "opacity-0 group-hover/tab:opacity-100",
           )}
           onClick={close}
@@ -509,36 +415,5 @@ export function useTabLabel(tab: LayoutTab): TabLabel {
       return { title: gt`Issues`, icon: <CircleDotIcon className="size-3 shrink-0" /> };
     case "launcher":
       return { title: gt`New tab`, icon: <SquareDashedIcon className="size-3 shrink-0" /> };
-    case "surface":
-      return { title: gt`Panel`, icon: <SquareDashedIcon className="size-3 shrink-0" /> };
   }
-}
-
-function useSurfaceTabLabel(content: LayoutSurfaceContent): TabLabel {
-  const gt = useGT();
-  const { resolvedTheme } = useTheme();
-  const surface = useRightPanelStore(
-    (state) =>
-      state.byThreadKey[scopedThreadKey(content.threadRef)]?.surfaces.find(
-        (entry) => entry.id === content.surfaceId,
-      ) ?? null,
-  );
-  const preview = useThreadPreviewState(content.threadRef);
-  if (content.surfaceId === THREAD_TERMINAL_SURFACE_ID) {
-    return { title: gt`Terminal`, icon: <SquareTerminalIcon className="size-3 shrink-0" /> };
-  }
-  if (!surface) return { title: gt`Panel`, icon: <SquareDashedIcon className="size-3 shrink-0" /> };
-  return {
-    title: surfaceTitle(surface, preview.sessions, EMPTY_LABELS),
-    icon: (
-      <SurfaceIcon
-        surface={surface}
-        previewUrl={null}
-        previewCapturedUrl={null}
-        theme={resolvedTheme}
-        environmentId={content.threadRef.environmentId}
-        pullRequestStatusSeed={undefined}
-      />
-    ),
-  };
 }

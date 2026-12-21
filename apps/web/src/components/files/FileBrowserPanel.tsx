@@ -53,6 +53,7 @@ import type { FileTabMode } from "~/rightPanelStore";
 import { isMacPlatform } from "~/lib/utils";
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import { type PreviewAction, subscribePreviewAction } from "../preview/previewActionBus";
+import { usePaneStandby } from "~/layout/layoutRuntime";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 
 interface FileBrowserPanelProps {
@@ -414,15 +415,17 @@ export default function FileBrowserPanel({
     searchInputRef.current?.select();
   };
   const view = useOwnerWindow();
+  // The window's panel find goes to the foreground chat's panel, not a standby pane's.
+  const paneStandby = usePaneStandby();
   const onPanelAction = useEffectEvent((action: PreviewAction) => {
     // Hidden panel tabs stay mounted; only the visible Files tab answers.
     if (action === "find" && searchInputRef.current?.getClientRects().length) focusSearch();
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to the panel find command, which fires while focus is anywhere in the right panel
   useEffect(() => {
-    if (!answersPanelFind) return;
+    if (!answersPanelFind || paneStandby) return;
     return subscribePreviewAction(onPanelAction, view);
-  }, [answersPanelFind, view]);
+  }, [answersPanelFind, paneStandby, view]);
   const expandedPathsRef = useRef(new Set<string>());
   const expansionRoot = `${environmentId}:${cwd}`;
   // Folders expanded when the panel last unmounted; each reopens once lazy loading lists it.
