@@ -21709,7 +21709,26 @@
   "4845d80ee1fe19a3": "Bis es behoben ist",
   "8ecce321b138f497": "Für 1 Stunde",
   "ade891d044b9530c": "Bis morgen",
+  "fa4424456624498e": "Profile konnten nicht importiert werden",
+  "84f58a794a2a5693": "In dieser Datei wurden keine Profile gefunden.",
+  "c19a62b71cbefd04": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Profil importiert"],
+        "other": [["count"], " Profile importiert"]
+      }
+    ]
+  ],
+  "951bad9f31e6ca5c": [
+    "Diese Projekte sind hier nicht verfügbar und wurden ausgelassen: ",
+    ["projects"]
+  ],
   "0a39a2f3a59e789d": "Doppelklick oder Rechtsklick zum Bearbeiten",
+  "7208bb8fa917b5ce": "Rechtsklick zum Importieren oder Exportieren",
+  "2576edd22705820c": "Profile importieren…",
+  "f1e7b130aa23434b": "Profile exportieren",
   "536f22b18be19223": [["count"], " brauchen dich"],
   "970b485c0df86bbd": "Profilname",
   "08743794f3ed21ca": "Profilfarbe",

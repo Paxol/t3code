@@ -1,22 +1,37 @@
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { msg, useGT, useMessages } from "gt-react";
-import { CheckIcon, LayersIcon, PlusIcon, Trash2Icon } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { settlePromise } from "@t3tools/client-runtime/state/runtime";
+import { msg, part, plural, useGT, useMessages } from "gt-react";
+import {
+  CheckIcon,
+  DownloadIcon,
+  LayersIcon,
+  PlusIcon,
+  Trash2Icon,
+  UploadIcon,
+} from "lucide-react";
+import { type ChangeEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { cn, isMacPlatform } from "~/lib/utils";
 import { PROJECT_ICON_COLORS, projectIconColorClassName } from "~/projectIconColors";
-import { type SidebarProfile, useSidebarProfilesStore } from "~/sidebarProfilesStore";
+import {
+  resolveProfilesImport,
+  serializeProfilesExport,
+  type SidebarProfile,
+  useSidebarProfilesStore,
+} from "~/sidebarProfilesStore";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { resolveThreadStatusPill } from "../Sidebar.logic";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { Menu, MenuItem, MenuPopup } from "../ui/menu";
 import { Popover, PopoverPopup } from "../ui/popover";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { toastManager } from "../ui/toast";
 
 const profileInitialSegmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
@@ -171,6 +186,16 @@ export function resolveProfileBadges(input: {
   return new Map([...tallies].map(([key, { best: _best, ...badge }]) => [key, badge] as const));
 }
 
+function downloadProfilesFile(contents: string) {
+  const url = URL.createObjectURL(new Blob([contents], { type: "application/json" }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "t3code-profiles.json";
+  anchor.click();
+  // Delay revocation so browsers can open the download stream.
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
 type ProfileHud = {
   readonly key: number;
   readonly name: string;
@@ -320,6 +345,52 @@ export function SidebarProfileBar({
 
   const openEditor = (id: string, anchor: HTMLElement) => setEditing({ id, anchor });
 
+  const importProfiles = useSidebarProfilesStore((store) => store.importProfiles);
+  const [transferAnchor, setTransferAnchor] = useState<HTMLElement | null>(null);
+  const importInputRef = useRef<HTMLInputElement>(null);
+  const activeProjectKeys = () => {
+    const state = useSidebarProfilesStore.getState();
+    return state.profiles.find((profile) => profile.id === state.activeProfileId)?.projectKeys;
+  };
+  const importFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    // The same file can be picked again.
+    event.currentTarget.value = "";
+    if (!file) return;
+    const text = await settlePromise(() => file.text());
+    const resolved =
+      text._tag === "Failure"
+        ? null
+        : resolveProfilesImport(text.value, new Set(scopeGroups.map((group) => group.projectKey)));
+    if (resolved === null || resolved.profiles.length === 0) {
+      toastManager.add({
+        type: "error",
+        title: gt`Could not import profiles`,
+        description: gt`No profiles were found in that file.`,
+      });
+      return;
+    }
+    const keysBefore = activeProjectKeys();
+    importProfiles(resolved.profiles);
+    // The sidebar's scope mirrors the active profile, which an import can replace.
+    const keys = activeProjectKeys();
+    if (keys !== undefined && keys !== keysBefore) onSetProjectScopeKeys(keys);
+    const count = resolved.profiles.length;
+    const title = gt`${plural(
+      { count },
+      { one: part`Imported ${{ count }} profile`, other: part`Imported ${{ count }} profiles` },
+    )}`;
+    toastManager.add(
+      resolved.missing.length === 0
+        ? { type: "success", title }
+        : {
+            type: "warning",
+            title,
+            description: gt`These projects are not available here and were left out: ${{ projects: resolved.missing.join(", ") }}`,
+          },
+    );
+  };
+
   return (
     <div
       ref={rootRef}
@@ -334,6 +405,7 @@ export function SidebarProfileBar({
         badge={activeProfileId === null ? undefined : badges.get(null)}
         className="text-muted-foreground"
         onClick={() => switchTo(null)}
+        onMenu={setTransferAnchor}
       >
         <LayersIcon className="size-3.5" />
       </ProfileChip>
@@ -363,9 +435,16 @@ export function SidebarProfileBar({
         </ProfileChip>
       ))}
       <ProfileChip
-        label={gt`New profile`}
+        label={
+          <span className="flex flex-col gap-0.5">
+            <span>{gt`New profile`}</span>
+            <span className="text-muted-foreground">{gt`Right-click to import or export`}</span>
+          </span>
+        }
+        ariaLabel={gt`New profile`}
         active={false}
         className="text-muted-foreground"
+        onMenu={setTransferAnchor}
         onClick={(anchor) => {
           // Starting from "All projects" with a filter applied turns that filter into the profile.
           const profile = createProfile(activeProfileId === null ? projectScopeKeys : []);
@@ -395,6 +474,40 @@ export function SidebarProfileBar({
           </PopoverPopup>
         ) : null}
       </Popover>
+      <Menu
+        open={transferAnchor !== null}
+        onOpenChange={(open) => {
+          if (!open) setTransferAnchor(null);
+        }}
+      >
+        <MenuPopup side="top" align="start" anchor={transferAnchor}>
+          <MenuItem onClick={() => importInputRef.current?.click()}>
+            <DownloadIcon />
+            {gt`Import profiles…`}
+          </MenuItem>
+          <MenuItem
+            disabled={profiles.length === 0}
+            onClick={() =>
+              downloadProfilesFile(
+                serializeProfilesExport(
+                  profiles,
+                  new Map(scopeGroups.map((group) => [group.projectKey, group.displayName])),
+                ),
+              )
+            }
+          >
+            <UploadIcon />
+            {gt`Export profiles`}
+          </MenuItem>
+        </MenuPopup>
+      </Menu>
+      <input
+        ref={importInputRef}
+        accept=".json,application/json"
+        hidden
+        onChange={importFile}
+        type="file"
+      />
       {hud ? createPortal(<ProfileSwitchHud hud={hud} />, document.body) : null}
     </div>
   );
@@ -458,6 +571,8 @@ function ProfileChip(props: {
   readonly children: ReactNode;
   readonly onClick: (anchor: HTMLElement) => void;
   readonly onEdit?: (anchor: HTMLElement) => void;
+  /** Right-click, for the chips that have no editor. */
+  readonly onMenu?: (anchor: HTMLElement) => void;
 }) {
   const ariaLabel = props.ariaLabel ?? (typeof props.label === "string" ? props.label : undefined);
   return (
@@ -471,14 +586,12 @@ function ProfileChip(props: {
           aria-pressed={props.active}
           onClick={(event) => props.onClick(event.currentTarget)}
           onDoubleClick={props.onEdit ? (event) => props.onEdit?.(event.currentTarget) : undefined}
-          onContextMenu={
-            props.onEdit
-              ? (event) => {
-                  event.preventDefault();
-                  props.onEdit?.(event.currentTarget);
-                }
-              : undefined
-          }
+          onContextMenu={(event) => {
+            const open = props.onEdit ?? props.onMenu;
+            if (!open) return;
+            event.preventDefault();
+            open(event.currentTarget);
+          }}
           className={cn(
             "relative grid size-6 shrink-0 place-items-center rounded-full outline-none transition-[box-shadow,background-color] duration-100",
             "hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",

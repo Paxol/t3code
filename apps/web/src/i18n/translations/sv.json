@@ -21516,7 +21516,23 @@
   "4845d80ee1fe19a3": "Tills det släpper",
   "8ecce321b138f497": "I 1 timme",
   "ade891d044b9530c": "Till i morgon",
+  "fa4424456624498e": "Det gick inte att importera profiler",
+  "84f58a794a2a5693": "Inga profiler hittades i den filen.",
+  "c19a62b71cbefd04": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Importerade ", ["count"], " profil"],
+        "other": ["Importerade ", ["count"], " profiler"]
+      }
+    ]
+  ],
+  "951bad9f31e6ca5c": ["De här projekten finns inte här och utelämnades: ", ["projects"]],
   "0a39a2f3a59e789d": "Dubbelklicka eller högerklicka för att redigera",
+  "7208bb8fa917b5ce": "Högerklicka för att importera eller exportera",
+  "2576edd22705820c": "Importera profiler…",
+  "f1e7b130aa23434b": "Exportera profiler",
   "536f22b18be19223": [["count"], " behöver dig"],
   "970b485c0df86bbd": "Profilnamn",
   "08743794f3ed21ca": "Profilfärg",

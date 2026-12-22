@@ -23233,7 +23233,25 @@
   "4845d80ee1fe19a3": "Do ustąpienia problemu",
   "8ecce321b138f497": "Na 1 godzinę",
   "ade891d044b9530c": "Do jutra",
+  "fa4424456624498e": "Nie udało się zaimportować profili",
+  "84f58a794a2a5693": "W tym pliku nie znaleziono profili.",
+  "c19a62b71cbefd04": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Zaimportowano ", ["count"], " profil"],
+        "few": ["Zaimportowano ", ["count"], " profile"],
+        "many": ["Zaimportowano ", ["count"], " profili"],
+        "other": ["Zaimportowano ", ["count"], " profilu"]
+      }
+    ]
+  ],
+  "951bad9f31e6ca5c": ["Te projekty nie są tu dostępne i zostały pominięte: ", ["projects"]],
   "0a39a2f3a59e789d": "Kliknij dwukrotnie lub prawym przyciskiem, aby edytować",
+  "7208bb8fa917b5ce": "Kliknij prawym przyciskiem, aby importować lub eksportować",
+  "2576edd22705820c": "Importuj profile…",
+  "f1e7b130aa23434b": "Eksportuj profile",
   "536f22b18be19223": [["count"], " potrzebuje Ciebie"],
   "970b485c0df86bbd": "Nazwa profilu",
   "08743794f3ed21ca": "Kolor profilu",

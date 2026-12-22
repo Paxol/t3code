@@ -14,6 +14,8 @@ export interface SidebarProfile {
   readonly projectKeys: readonly string[];
 }
 
+export type ImportedProfile = Pick<SidebarProfile, "name" | "color" | "projectKeys">;
+
 interface PersistedProfiles {
   readonly profiles: readonly SidebarProfile[];
   readonly activeProfileId: string | null;
@@ -28,6 +30,8 @@ interface SidebarProfilesStore extends PersistedProfiles {
   readonly deleteProfile: (id: string) => void;
   /** Adds the project to the target and takes it out of the active profile, if that holds it. */
   readonly sendProjectToProfile: (projectKey: string, targetId: string) => void;
+  /** A profile already here under an imported name takes the imported color and projects. */
+  readonly importProfiles: (imported: ReadonlyArray<ImportedProfile>) => void;
   readonly setActiveProfileId: (id: string | null) => void;
 }
 
@@ -78,6 +82,78 @@ function writePersisted(state: PersistedProfiles) {
 
 function sameKeys(a: readonly string[], b: readonly string[]) {
   return a.length === b.length && a.every((key, index) => key === b[index]);
+}
+
+const EXPORT_TYPE = "t3code-sidebar-profiles";
+
+/**
+ * An export carries no ids. Each project keeps the name it had, so an instance that lacks the
+ * project can say which one it left out.
+ */
+export function serializeProfilesExport(
+  profiles: readonly SidebarProfile[],
+  projectNameByKey: ReadonlyMap<string, string>,
+): string {
+  return JSON.stringify(
+    {
+      type: EXPORT_TYPE,
+      version: 1,
+      profiles: profiles.map((profile) => ({
+        name: profile.name,
+        color: profile.color,
+        projects: profile.projectKeys.map((key) => ({
+          key,
+          name: projectNameByKey.get(key) ?? key,
+        })),
+      })),
+    },
+    null,
+    2,
+  );
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+/**
+ * Reads an export against the projects this instance has. Projects it lacks are left out of
+ * their profiles and returned by name. Null means the text is not a profiles export.
+ */
+export function resolveProfilesImport(
+  text: string,
+  availableKeys: ReadonlySet<string>,
+): {
+  readonly profiles: ReadonlyArray<ImportedProfile>;
+  readonly missing: readonly string[];
+} | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!isRecord(parsed) || parsed.type !== EXPORT_TYPE || !Array.isArray(parsed.profiles)) {
+    return null;
+  }
+  const missing = new Set<string>();
+  const profiles = parsed.profiles.flatMap((entry: unknown): ImportedProfile[] => {
+    if (!isRecord(entry) || typeof entry.name !== "string" || entry.name.trim() === "") return [];
+    const projectKeys = new Set<string>();
+    for (const project of Array.isArray(entry.projects) ? entry.projects : []) {
+      if (!isRecord(project) || typeof project.key !== "string") continue;
+      if (availableKeys.has(project.key)) projectKeys.add(project.key);
+      else missing.add(typeof project.name === "string" ? project.name : project.key);
+    }
+    return [
+      {
+        name: entry.name.trim(),
+        color: PROJECT_ICON_COLORS.find((color) => color.value === entry.color)?.value ?? "gray",
+        projectKeys: [...projectKeys],
+      },
+    ];
+  });
+  return { profiles, missing: [...missing] };
 }
 
 /**
@@ -167,6 +243,17 @@ export const useSidebarProfilesStore = create<SidebarProfilesStore>((set, get) =
         }),
         activeProfileId,
       });
+    },
+    importProfiles: (imported) => {
+      const { profiles, activeProfileId } = get();
+      const next = [...profiles];
+      for (const entry of imported) {
+        const index = next.findIndex((profile) => profile.name === entry.name);
+        const existing = next[index];
+        if (existing) next[index] = { ...existing, ...entry };
+        else next.push({ id: `profile-${Date.now().toString(36)}-${next.length}`, ...entry });
+      }
+      commit({ profiles: next, activeProfileId });
     },
     setActiveProfileId: (id) => {
       const { profiles, activeProfileId } = get();
