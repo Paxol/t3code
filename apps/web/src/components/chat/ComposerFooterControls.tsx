@@ -24,8 +24,6 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
   runtimeModeOptions: ReadonlyArray<RuntimeModeOption>;
   size?: "sm" | "xs";
   hidden?: boolean;
-  /** How the permissions chip shows: hidden while the thread matches the user's default. */
-  accessDisplay?: "label" | "icon" | "hidden";
   /** Draw the icon in the label color, not muted (the mode differs from the user's default). */
   emphasized?: boolean;
   onRuntimeModeChange: (mode: RuntimeMode) => void;
@@ -33,7 +31,6 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
   const gt = useGT();
   const messages = useMessages();
   const size = props.size ?? "sm";
-  const accessDisplay = props.accessDisplay ?? "label";
   const composerFloatingLayerProps = useComposerMenuProps();
   const [open, setOpen] = useComposerMenuState(props.hidden);
   const permissionsChipRef = useRef<HTMLButtonElement>(null);
@@ -43,7 +40,7 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
   const RuntimeModeIcon = runtimeModeOption.icon;
   // The chip opens the same Permissions toggle used in the model picker and the overflow menu.
   const permissionsTooltip = gt`Permissions: ${{ mode: runtimeModeOption.label }}. ${{ description: runtimeModeOption.description }}`;
-  const permissionsChip = (
+  return (
     <Menu
       open={open}
       onOpenChange={setOpen}
@@ -74,12 +71,7 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
             // Match the label, not full foreground: the chip's presence already marks the mode.
             {...(props.emphasized ? { className: "text-current" } : {})}
           />
-          <span
-            data-composer-control-label
-            className={accessDisplay === "icon" ? "sr-only" : undefined}
-          >
-            {runtimeModeOption.label}
-          </span>
+          <span data-composer-control-label>{runtimeModeOption.label}</span>
         </TooltipTrigger>
         <TooltipPopup side="top">{permissionsTooltip}</TooltipPopup>
       </Tooltip>
@@ -92,8 +84,6 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
       </MenuPopup>
     </Menu>
   );
-
-  return accessDisplay === "hidden" ? null : permissionsChip;
 });
 
 /**

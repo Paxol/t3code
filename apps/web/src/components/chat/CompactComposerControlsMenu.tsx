@@ -11,7 +11,6 @@ import { ComposerPermissionsSection, type RuntimeModeOption } from "./ComposerFo
 export const CompactComposerControlsMenu = memo(function CompactComposerControlsMenu(props: {
   runtimeMode: RuntimeMode;
   runtimeModeOptions: ReadonlyArray<RuntimeModeOption>;
-  showPermissions: boolean;
   size?: "sm" | "xs";
   /** Close the portaled popup when its trigger hides. */
   hidden?: boolean;
@@ -36,20 +35,18 @@ export const CompactComposerControlsMenu = memo(function CompactComposerControls
             size={size}
             className="shrink-0"
             aria-label={gt`More composer controls`}
-            data-composer-shortcut={props.showPermissions ? "composer.mode" : undefined}
+            data-composer-shortcut="composer.mode"
           />
         }
       >
         <ComposerControlIcon icon={EllipsisIcon} size={size} />
       </MenuTrigger>
       <MenuPopup align="start" {...composerFloatingLayerProps}>
-        {props.showPermissions ? (
-          <ComposerPermissionsSection
-            runtimeMode={props.runtimeMode}
-            runtimeModeOptions={props.runtimeModeOptions}
-            onRuntimeModeChange={props.onRuntimeModeChange}
-          />
-        ) : null}
+        <ComposerPermissionsSection
+          runtimeMode={props.runtimeMode}
+          runtimeModeOptions={props.runtimeModeOptions}
+          onRuntimeModeChange={props.onRuntimeModeChange}
+        />
       </MenuPopup>
     </Menu>
   );

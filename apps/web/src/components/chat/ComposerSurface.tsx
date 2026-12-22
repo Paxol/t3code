@@ -62,13 +62,21 @@ export function composerMainSurfaceClassName(className?: string) {
   );
 }
 
-/** A row under the card (environment, worktree, branch); page-coloured glass hides the timeline scrolling behind it. */
+/**
+ * The tray row under the card (machine, worktree, branch, then model and permissions). The tray
+ * tucks 1rem under the card so its rim runs straight down from the card's sides; the mask cuts
+ * the card's rounded bottom corners out of it, so the tray never shows through the card's glass.
+ */
 function ContextStrip({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="composer-context-strip"
       className={cn(
-        "group/composer-context surface-glass relative flex w-full items-center gap-2 overflow-x-clip px-2 pt-2 text-muted-foreground",
+        "group/composer-context relative isolate -mt-4 flex min-h-11.5 w-full items-center gap-1 overflow-x-clip px-1.5 pt-4 text-muted-foreground [&_button]:text-xs!",
+        "[--chat-composer-tray-surface:color-mix(in_srgb,var(--chat-composer-glass-surface)_50%,var(--background))]",
+        "before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-b-2xl before:border-x before:border-b before:border-(--chat-composer-contrast-outline) before:bg-(--chat-composer-tray-surface)/(--glass-opacity) before:glass-backdrop",
+        "before:[mask:radial-gradient(circle_1rem_at_100%_0,transparent_calc(1rem-0.5px),black_1rem)_left_top/1rem_1rem_no-repeat,radial-gradient(circle_1rem_at_0_0,transparent_calc(1rem-0.5px),black_1rem)_right_top/1rem_1rem_no-repeat,linear-gradient(black,black)_left_1rem/100%_calc(100%-1rem)_no-repeat]",
+        "not-supports-[((backdrop-filter:blur(1px))_or_(-webkit-backdrop-filter:blur(1px)))]:before:bg-(--chat-composer-tray-surface)",
         className,
       )}
       {...props}

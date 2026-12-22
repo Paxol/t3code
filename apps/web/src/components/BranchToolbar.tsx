@@ -93,6 +93,7 @@ import { Separator } from "./ui/separator";
 import { MiddleTruncate } from "./ui/middle-truncate";
 import { ComposerSurface } from "./chat/ComposerSurface";
 import { useComposerMenuProps } from "./chat/composerEventScope";
+import { measureRestingComposerControls } from "./chat/restingComposerControlsMeasurement";
 import { cn } from "~/lib/utils";
 
 import { observeResize } from "~/lib/observeResize";
@@ -678,6 +679,18 @@ function useLabelsOverflow(): readonly [
       for (const label of current.querySelectorAll<HTMLElement>("[data-composer-label]")) {
         needed += Math.max(0, labelTextWidth(label, range) - label.getBoundingClientRect().width);
       }
+      // The composer's hosted controls count at full width, so these labels give way before the
+      // model and permissions do.
+      const controls = current.querySelector<HTMLElement>(
+        '[data-chat-composer-resting-controls="true"]',
+      );
+      const controlWidths = controls ? measureRestingComposerControls(controls) : null;
+      if (controls && controlWidths) {
+        const naturalWidth =
+          controlWidths.naturalFixedWidth +
+          controlWidths.blockWidths.reduce((sum, width) => sum + width + controlWidths.gap, 0);
+        needed += Math.max(0, naturalWidth - controls.getBoundingClientRect().width);
+      }
       const nextOverflows = resolveContextStripLabelsCompact({
         compact,
         neededWidth: needed,
@@ -914,7 +927,7 @@ export const BranchToolbar = memo(function BranchToolbar({
     <ComposerSurface.ContextStrip
       ref={attachStrip}
       data-compact={labelsOverflow ? "" : undefined}
-      className={cn("gap-1 text-xs font-normal text-foreground/70 dark:text-muted-foreground")}
+      className="text-xs font-normal text-foreground/70 dark:text-muted-foreground"
     >
       {showGitControls ? (
         <div className="contents @xl/composer-surface:hidden">
@@ -926,7 +939,6 @@ export const BranchToolbar = memo(function BranchToolbar({
           className={cn(
             "min-h-7 min-w-10 items-center gap-1 sm:min-h-6",
             showGitControls ? "hidden @xl/composer-surface:flex" : "flex",
-            "flex-1",
           )}
         >
           {showEnvironmentIndicator && availableEnvironments && (
@@ -973,10 +985,7 @@ export const BranchToolbar = memo(function BranchToolbar({
       ) : null}
       {!showGitControls ? null : !showBranchControls ? (
         startsNewWorktree ? (
-          <span
-            className="min-w-0 flex-initial truncate px-1.75 @xl/composer-surface:ml-auto"
-            data-composer-context-control
-          >
+          <span className="min-w-0 flex-initial truncate px-1.75" data-composer-context-control>
             {plainProjectBaseBranch === ""
               ? m(msg("Each repository starts from its own default branch"))
               : m(
@@ -988,7 +997,7 @@ export const BranchToolbar = memo(function BranchToolbar({
         <BranchToolbarBranchSelector
           forceNewWorktree={forceNewWorktree}
           ref={branchSelectorRef}
-          className="min-w-0 flex-initial justify-end @xl/composer-surface:ml-auto"
+          className="min-w-0 flex-initial"
           environmentId={environmentId}
           threadId={threadId}
           {...(draftId ? { draftId } : {})}

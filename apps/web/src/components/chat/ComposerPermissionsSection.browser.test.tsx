@@ -6,7 +6,6 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import { act, render } from "../../../test/render";
 import { OwnerWindowContext } from "../../lib/ownerWindow";
-import { ComposerContextPermissions } from "../ComposerContextPermissions";
 import { Menu, MenuPopup, MenuTrigger } from "../ui/menu";
 import { PortalContainerContext } from "../ui/portal-container";
 import {
@@ -14,7 +13,7 @@ import {
   markOpenToPermissions,
   useComposerMenuProps,
 } from "./composerEventScope";
-import { ComposerPermissionsSection } from "./ComposerFooterControls";
+import { ComposerFooterModeControls, ComposerPermissionsSection } from "./ComposerFooterControls";
 import { resolveRuntimeModeOption, runtimeModeOptions } from "./runtimeModeConfig";
 
 const options = runtimeModeOptions.map((mode) => resolveRuntimeModeOption(mode));
@@ -68,22 +67,24 @@ it("reaches Permissions with arrow keys, previews, and picks with Enter", async 
   await expect.element(trigger).toHaveFocus();
 });
 
-function ContextPermissions() {
+const supportedOptions = options.filter(
+  (option) => option.mode === "approval-required" || option.mode === "full-access",
+);
+
+function TrayPermissions() {
   const [mode, setMode] = useState<RuntimeMode>("full-access");
   return (
-    <ComposerContextPermissions
-      environmentId={null}
+    <ComposerFooterModeControls
       runtimeMode={mode}
-      supportedRuntimeModes={["approval-required", "full-access"]}
-      instanceId={undefined}
-      cwd={null}
+      runtimeModeOptions={supportedOptions}
+      size="xs"
       onRuntimeModeChange={setMode}
     />
   );
 }
 
-it("opens permissions directly from the context strip and applies a supported mode", async () => {
-  await using screen = await render(<ContextPermissions />, { router: false }); // no routes involved
+it("opens permissions directly from the tray chip and applies a supported mode", async () => {
+  await using screen = await render(<TrayPermissions />, { router: false }); // no routes involved
   await userEvent.click(screen.getByRole("button", { name: "Permissions: Full access" }));
   await expect
     .element(page.getByRole("menuitemradio", { name: "Full access" }))
