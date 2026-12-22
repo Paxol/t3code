@@ -25,6 +25,7 @@ export type ThreadActionMenuId =
   | "regenerate-title"
   | "mark-unread"
   | "organize"
+  | SendToProfileMenuId
   | "hand-off"
   | "share-guest"
   | "move-workspace"
@@ -39,6 +40,37 @@ export type ThreadActionMenuId =
 
 /** `group` opens the dialog. `group:<id>` joins that group. `groups` is the submenu itself. */
 export type GroupMenuId = "groups" | "group" | `group:${string}` | "ungroup";
+
+/** `send-to-profile` is the submenu. `send-to-profile:<id>` sends the project to that profile. */
+export type SendToProfileMenuId = "send-to-profile" | `send-to-profile:${string}`;
+
+export interface ProfileSendTarget {
+  readonly id: string;
+  readonly name: string;
+  /** The profile already holds the project. */
+  readonly checked: boolean;
+  readonly disabled: boolean;
+}
+
+/** The sidebar profiles a project can be sent to. With none, there is no entry. */
+export function buildSendToProfileMenuItems(
+  targets: ReadonlyArray<ProfileSendTarget>,
+  resolve: MessageResolver = mSource,
+): ReadonlyArray<ContextMenuItem<SendToProfileMenuId>> {
+  if (targets.length === 0) return [];
+  return [
+    {
+      id: "send-to-profile",
+      label: resolve(msg("Send project to profile")),
+      children: targets.map((target) => ({
+        id: `send-to-profile:${target.id}` as const,
+        label: target.name,
+        checked: target.checked,
+        disabled: target.disabled,
+      })),
+    },
+  ];
+}
 
 export type DraftActionMenuId =
   | "copy"
@@ -155,6 +187,8 @@ export type SidebarThreadMenuState = Omit<
   readonly supports: Omit<ThreadActionMenuState["supports"], "autoSettleOptOut">;
   /** Delete asks first only while the confirm setting is on, so only then does it read Delete…. */
   readonly confirmsDelete: boolean;
+  /** The sidebar profiles the thread's project can be sent to. */
+  readonly profileTargets?: ReadonlyArray<ProfileSendTarget>;
 };
 
 /**
@@ -162,6 +196,8 @@ export type SidebarThreadMenuState = Omit<
  * Hand off are only submenus; their children decide.
  */
 export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean {
+  // Profiles are this browser's own sidebar filter.
+  if (action.startsWith("send-to-profile")) return false;
   return ![
     "find",
     "organize",
@@ -368,6 +404,7 @@ function lockForReadOnly(
  * The sidebar row menu: text only, in four groups (status, edit and organize, transfer and copy,
  * remove). Header-only actions such as New thread on branch and Auto-settle stay in the thread
  * header and command palette, and project settings and filters stay in the project controls.
+ * Sending the project to a profile is the exception: a profile hides its project's own controls.
  */
 export function buildSidebarThreadMenuItems(
   state: SidebarThreadMenuState,
@@ -488,6 +525,7 @@ export function buildSidebarThreadMenuItems(
         },
         organize,
       ),
+      ...buildSendToProfileMenuItems(state.profileTargets ?? [], resolve),
     ],
     [
       ...(state.canPopout

@@ -85,7 +85,7 @@ describe("buildThreadActionMenuItems", () => {
 });
 
 describe("buildSidebarThreadMenuItems", () => {
-  it("keeps guest sharing, copying and triage open to read-only clients", () => {
+  it("keeps guest sharing, copying, profiles and triage open to read-only clients", () => {
     const items = buildSidebarThreadMenuItems({
       ...baseState,
       canOperate: false,
@@ -96,6 +96,7 @@ describe("buildSidebarThreadMenuItems", () => {
       canContinueElsewhere: true,
       canMoveWorkspace: true,
       confirmsDelete: true,
+      profileTargets: [{ id: "work", name: "Work", checked: false, disabled: false }],
     });
     const disabled = (list: ReadonlyArray<ContextMenuItem>): string[] =>
       list.flatMap((item) => [
