@@ -8,6 +8,7 @@ import {
   DownloadIcon,
   LayersIcon,
   PlusIcon,
+  SearchIcon,
   Trash2Icon,
   UploadIcon,
 } from "lucide-react";
@@ -27,7 +28,9 @@ import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { resolveThreadStatusPill } from "../Sidebar.logic";
 import { Button } from "../ui/button";
+import { useComboboxFilter } from "../ui/combobox";
 import { Input } from "../ui/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
 import { Menu, MenuItem, MenuPopup } from "../ui/menu";
 import { Popover, PopoverPopup } from "../ui/popover";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -621,6 +624,8 @@ function ProfileChip(props: {
   );
 }
 
+const PROJECT_LIST_VISIBLE_ROWS = 8;
+
 function ProfileEditor(props: {
   readonly profile: SidebarProfile;
   readonly isActive: boolean;
@@ -634,6 +639,12 @@ function ProfileEditor(props: {
   const deleteProfile = useSidebarProfilesStore((store) => store.deleteProfile);
   const { profile } = props;
   const [name, setName] = useState(profile.name);
+  const [projectQuery, setProjectQuery] = useState("");
+  const projectFilter = useComboboxFilter();
+  const projectNeedle = projectQuery.trim().normalize("NFC");
+  const visibleProjects = props.scopeGroups.filter((project) =>
+    projectFilter.contains(project.displayName.normalize("NFC"), projectNeedle),
+  );
 
   const commitName = () => {
     const trimmed = name.trim();
@@ -689,8 +700,42 @@ function ProfileEditor(props: {
         <span className="text-xs text-muted-foreground">
           {profile.projectKeys.length === 0 ? gt`Projects (none yet)` : gt`Projects`}
         </span>
-        <div className="-mx-1 flex max-h-56 flex-col overflow-y-auto">
-          {props.scopeGroups.map((project) => {
+        <InputGroup>
+          <InputGroupAddon>
+            <SearchIcon aria-hidden className="size-3.5" />
+          </InputGroupAddon>
+          {/* Native search inputs clear on Escape even during IME composition. */}
+          <InputGroupInput
+            type="text"
+            role="searchbox"
+            size="compact"
+            aria-label={gt`Search projects`}
+            placeholder={gt`Search projects...`}
+            value={projectQuery}
+            onChange={(event) => setProjectQuery(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key !== "Escape" || projectQuery.length === 0) return;
+              // The first Escape clears the search; the next one closes the editor.
+              event.stopPropagation();
+              if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+              event.preventDefault();
+              setProjectQuery("");
+            }}
+          />
+        </InputGroup>
+        <div
+          className="-mx-1 flex flex-col overflow-y-auto"
+          // The editor grows upward from its chip, so a list that shrank would move the search field.
+          style={{
+            height: `calc(var(--spacing) * ${7 * Math.min(props.scopeGroups.length, PROJECT_LIST_VISIBLE_ROWS)})`,
+          }}
+        >
+          {visibleProjects.length === 0 && projectNeedle.length > 0 ? (
+            <span className="px-1 py-1 text-sm text-muted-foreground">
+              {gt`No matching projects.`}
+            </span>
+          ) : null}
+          {visibleProjects.map((project) => {
             const checked = profile.projectKeys.includes(project.projectKey);
             return (
               <button
@@ -699,7 +744,7 @@ function ProfileEditor(props: {
                 role="checkbox"
                 aria-checked={checked}
                 onClick={() => toggleProject(project.projectKey)}
-                className="flex min-h-7 items-center gap-2 rounded-md px-1 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent"
+                className="flex min-h-7 shrink-0 items-center gap-2 rounded-md px-1 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent"
               >
                 <ProjectFavicon
                   project={project}
