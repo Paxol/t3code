@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import type { ContextMenuItem, ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ContextMenuItem } from "@t3tools/contracts/ipc";
 import { type AnyRouter, useRouter } from "@tanstack/react-router";
 import { type M, msg, useGT, useMessages } from "gt-react";
 import { CircleDotIcon, MessageSquareIcon, PlusIcon, SquareDashedIcon, XIcon } from "lucide-react";

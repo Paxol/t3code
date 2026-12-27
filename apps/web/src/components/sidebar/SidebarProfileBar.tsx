@@ -254,7 +254,8 @@ export function SidebarProfileBar({
   // Clicks deal from the side of the chip picked; swipes pass the swipe's direction.
   const switchTo = (profile: SidebarProfile | null, direction?: 1 | -1) => {
     const id = profile?.id ?? null;
-    if (id === activeProfileId) return;
+    // Without a profile the sidebar can still be filtered; "All projects" then clears the filter.
+    if (id === activeProfileId && (id !== null || projectScopeKeys.length === 0)) return;
     setActiveProfileId(id);
     onSetProjectScopeKeys(profile?.projectKeys ?? []);
     showHud(profile);

@@ -1,4 +1,4 @@
-import type { ProjectIconColor } from "@t3tools/contracts";
+import type { ProjectIconColor } from "@t3tools/contracts/project";
 import { create } from "zustand";
 
 import { PROJECT_ICON_COLORS } from "./projectIconColors";
@@ -36,6 +36,8 @@ interface SidebarProfilesStore extends PersistedProfiles {
 }
 
 const STORAGE_KEY = "t3code:sidebar-profiles:v1";
+// Each tab keeps its own project scope (uiStateStore), so it keeps the profile that scope mirrors.
+const TAB_ACTIVE_PROFILE_KEY = "t3code:sidebar-active-profile:v1";
 const COLOR_VALUES = new Set<string>(PROJECT_ICON_COLORS.map((entry) => entry.value));
 // Skip gray so new profiles get a visible color first.
 const NEW_PROFILE_COLORS = PROJECT_ICON_COLORS.map((entry) => entry.value).filter(
@@ -69,7 +71,31 @@ function readPersisted(): PersistedProfiles {
   }
 }
 
+function writeTabActiveProfileId(id: string | null) {
+  try {
+    window.sessionStorage.setItem(TAB_ACTIVE_PROFILE_KEY, JSON.stringify(id));
+  } catch {}
+}
+
+// The shared copy seeds new tabs and app launches, where sessionStorage starts empty.
+function readInitial(): PersistedProfiles {
+  const shared = readPersisted();
+  try {
+    const raw = window.sessionStorage.getItem(TAB_ACTIVE_PROFILE_KEY);
+    if (raw !== null) {
+      const id: unknown = JSON.parse(raw);
+      return {
+        profiles: shared.profiles,
+        activeProfileId: shared.profiles.find((profile) => profile.id === id)?.id ?? null,
+      };
+    }
+  } catch {}
+  writeTabActiveProfileId(shared.activeProfileId);
+  return shared;
+}
+
 function writePersisted(state: PersistedProfiles) {
+  writeTabActiveProfileId(state.activeProfileId);
   try {
     window.localStorage.setItem(
       STORAGE_KEY,
@@ -183,7 +209,7 @@ export const useSidebarProfilesStore = create<SidebarProfilesStore>((set, get) =
     writePersisted(next);
   };
   return {
-    ...(typeof window === "undefined" ? { profiles: [], activeProfileId: null } : readPersisted()),
+    ...(typeof window === "undefined" ? { profiles: [], activeProfileId: null } : readInitial()),
     createProfile: (projectKeys) => {
       const { profiles } = get();
       let number = profiles.length + 1;

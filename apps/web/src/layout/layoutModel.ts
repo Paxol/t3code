@@ -3,7 +3,7 @@
  * Ported from the workspace-panes redesign with one workspace and no scrolling strip.
  */
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 import type { ThreadRouteTarget } from "../threadRoutes";
 
