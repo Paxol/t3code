@@ -3551,46 +3551,10 @@
   "07c842b71b071d03": [["tooltipLead"], ": ", ["title"]],
   "81a0a9e28d128393": "Terminalprocess körs",
   "156e2b42b0b5133e": [["count", "plural", { "one": [["count"], " terminalprocess körs. Öppna terminalen"], "other": [["count"], " terminalprocesser körs. Öppna terminalen"] }]],
-  "f236f2d083de1a9a": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Sidochatten behöver dig",
-        "other": [["count"], " sidochattar behöver dig"]
-      }
-    ]
-  ],
-  "0ffddd2ca16cec95": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Sidochatten misslyckades",
-        "other": [["count"], " sidochattar misslyckades"]
-      }
-    ]
-  ],
-  "f2e8db5e63789635": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Sidochatten arbetar",
-        "other": [["count"], " sidochattar arbetar"]
-      }
-    ]
-  ],
-  "653520180bd5c572": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Sidochatten är klar",
-        "other": [["count"], " sidochattar är klara"]
-      }
-    ]
-  ],
+  "f236f2d083de1a9a": [["count", "plural", { "=1": "Sidochatten behöver dig", "other": [["count"], " sidochattar behöver dig"] }]],
+  "0ffddd2ca16cec95": [["count", "plural", { "=1": "Sidochatten misslyckades", "other": [["count"], " sidochattar misslyckades"] }]],
+  "f2e8db5e63789635": [["count", "plural", { "=1": "Sidochatten arbetar", "other": [["count"], " sidochattar arbetar"] }]],
+  "653520180bd5c572": [["count", "plural", { "=1": "Sidochatten är klar", "other": [["count"], " sidochattar är klara"] }]],
   "e1d1f5b504ae072f": ["Worktree: ", ["path"], " (", ["branch"], ")"],
   "391fcf82f628f2a0": ["Worktree: ", ["path"]],
   "b30fabc48dd2052e": ["+", { "i": 1, "v": "v" }, " till"],
@@ -11695,16 +11659,7 @@
   "ade891d044b9530c": "Till i morgon",
   "fa4424456624498e": "Det gick inte att importera profiler",
   "84f58a794a2a5693": "Inga profiler hittades i den filen.",
-  "c19a62b71cbefd04": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Importerade ", ["count"], " profil"],
-        "other": ["Importerade ", ["count"], " profiler"]
-      }
-    ]
-  ],
+  "c19a62b71cbefd04": [["count", "plural", { "one": ["Importerade ", ["count"], " profil"], "other": ["Importerade ", ["count"], " profiler"] }]],
   "951bad9f31e6ca5c": ["De här projekten finns inte här och utelämnades: ", ["projects"]],
   "0a39a2f3a59e789d": "Dubbelklicka eller högerklicka för att redigera",
   "7208bb8fa917b5ce": "Högerklicka för att importera eller exportera",

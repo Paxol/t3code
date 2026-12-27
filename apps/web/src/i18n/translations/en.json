@@ -3299,46 +3299,10 @@
   "07c842b71b071d03": [["tooltipLead"], ": ", ["title"]],
   "81a0a9e28d128393": "Terminal process running",
   "156e2b42b0b5133e": [["count", "plural", { "one": [["count"], " terminal process running. Open terminal"], "other": [["count"], " terminal processes running. Open terminal"] }]],
-  "f236f2d083de1a9a": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Side chat needs you",
-        "other": [["count"], " side chats need you"]
-      }
-    ]
-  ],
-  "0ffddd2ca16cec95": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Side chat failed",
-        "other": [["count"], " side chats failed"]
-      }
-    ]
-  ],
-  "f2e8db5e63789635": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Side chat working",
-        "other": [["count"], " side chats working"]
-      }
-    ]
-  ],
-  "653520180bd5c572": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Side chat done",
-        "other": [["count"], " side chats done"]
-      }
-    ]
-  ],
+  "f236f2d083de1a9a": [["count", "plural", { "=1": "Side chat needs you", "other": [["count"], " side chats need you"] }]],
+  "0ffddd2ca16cec95": [["count", "plural", { "=1": "Side chat failed", "other": [["count"], " side chats failed"] }]],
+  "f2e8db5e63789635": [["count", "plural", { "=1": "Side chat working", "other": [["count"], " side chats working"] }]],
+  "653520180bd5c572": [["count", "plural", { "=1": "Side chat done", "other": [["count"], " side chats done"] }]],
   "e1d1f5b504ae072f": ["Worktree: ", ["path"], " (", ["branch"], ")"],
   "391fcf82f628f2a0": ["Worktree: ", ["path"]],
   "b30fabc48dd2052e": ["+", { "i": 1, "v": "v" }, " more"],
@@ -11421,16 +11385,7 @@
   "ade891d044b9530c": "Until tomorrow",
   "fa4424456624498e": "Could not import profiles",
   "84f58a794a2a5693": "No profiles were found in that file.",
-  "c19a62b71cbefd04": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Imported ", ["count"], " profile"],
-        "other": ["Imported ", ["count"], " profiles"]
-      }
-    ]
-  ],
+  "c19a62b71cbefd04": [["count", "plural", { "one": ["Imported ", ["count"], " profile"], "other": ["Imported ", ["count"], " profiles"] }]],
   "951bad9f31e6ca5c": ["These projects are not available here and were left out: ", ["projects"]],
   "0a39a2f3a59e789d": "Double-click or right-click to edit",
   "7208bb8fa917b5ce": "Right-click to import or export",

@@ -3757,46 +3757,10 @@
   "07c842b71b071d03": [["tooltipLead"], ": ", ["title"]],
   "81a0a9e28d128393": "Processo do terminal em execução",
   "156e2b42b0b5133e": [["count", "plural", { "one": [["count"], " processo do terminal em execução. Abrir terminal"], "other": [["count"], " processos do terminal em execução. Abrir terminal"] }]],
-  "f236f2d083de1a9a": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "O chat paralelo precisa de você",
-        "other": [["count"], " chats paralelos precisam de você"]
-      }
-    ]
-  ],
-  "0ffddd2ca16cec95": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "O chat paralelo falhou",
-        "other": [["count"], " chats paralelos falharam"]
-      }
-    ]
-  ],
-  "f2e8db5e63789635": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Chat paralelo trabalhando",
-        "other": [["count"], " chats paralelos trabalhando"]
-      }
-    ]
-  ],
-  "653520180bd5c572": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Chat paralelo concluído",
-        "other": [["count"], " chats paralelos concluídos"]
-      }
-    ]
-  ],
+  "f236f2d083de1a9a": [["count", "plural", { "=1": "O chat paralelo precisa de você", "other": [["count"], " chats paralelos precisam de você"] }]],
+  "0ffddd2ca16cec95": [["count", "plural", { "=1": "O chat paralelo falhou", "other": [["count"], " chats paralelos falharam"] }]],
+  "f2e8db5e63789635": [["count", "plural", { "=1": "Chat paralelo trabalhando", "other": [["count"], " chats paralelos trabalhando"] }]],
+  "653520180bd5c572": [["count", "plural", { "=1": "Chat paralelo concluído", "other": [["count"], " chats paralelos concluídos"] }]],
   "e1d1f5b504ae072f": ["Worktree: ", ["path"], " (", ["branch"], ")"],
   "391fcf82f628f2a0": ["Worktree: ", ["path"]],
   "b30fabc48dd2052e": ["+", { "i": 1, "v": "v" }, " mais"],
@@ -11913,20 +11877,8 @@
   "ade891d044b9530c": "Até amanhã",
   "fa4424456624498e": "Não foi possível importar os perfis",
   "84f58a794a2a5693": "Nenhum perfil encontrado nesse arquivo.",
-  "c19a62b71cbefd04": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " perfil importado"],
-        "other": [["count"], " perfis importados"]
-      }
-    ]
-  ],
-  "951bad9f31e6ca5c": [
-    "Estes projetos não estão disponíveis aqui e foram deixados de fora: ",
-    ["projects"]
-  ],
+  "c19a62b71cbefd04": [["count", "plural", { "one": [["count"], " perfil importado"], "other": [["count"], " perfis importados"] }]],
+  "951bad9f31e6ca5c": ["Estes projetos não estão disponíveis aqui e foram deixados de fora: ", ["projects"]],
   "0a39a2f3a59e789d": "Clique duas vezes ou com o botão direito para editar",
   "7208bb8fa917b5ce": "Clique com o botão direito para importar ou exportar",
   "2576edd22705820c": "Importar perfis…",

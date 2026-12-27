@@ -3952,46 +3952,10 @@
   "07c842b71b071d03": [["tooltipLead"], ": ", ["title"]],
   "81a0a9e28d128393": "Terminal-Prozess läuft",
   "156e2b42b0b5133e": [["count", "plural", { "one": [["count"], " Terminal-Prozess läuft. Terminal öffnen"], "other": [["count"], " Terminal-Prozesse laufen. Terminal öffnen"] }]],
-  "f236f2d083de1a9a": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Nebenchat braucht dich",
-        "other": [["count"], " Nebenchats brauchen dich"]
-      }
-    ]
-  ],
-  "0ffddd2ca16cec95": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Nebenchat fehlgeschlagen",
-        "other": [["count"], " Nebenchats fehlgeschlagen"]
-      }
-    ]
-  ],
-  "f2e8db5e63789635": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Nebenchat arbeitet",
-        "other": [["count"], " Nebenchats arbeiten"]
-      }
-    ]
-  ],
-  "653520180bd5c572": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Nebenchat fertig",
-        "other": [["count"], " Nebenchats fertig"]
-      }
-    ]
-  ],
+  "f236f2d083de1a9a": [["count", "plural", { "=1": "Nebenchat braucht dich", "other": [["count"], " Nebenchats brauchen dich"] }]],
+  "0ffddd2ca16cec95": [["count", "plural", { "=1": "Nebenchat fehlgeschlagen", "other": [["count"], " Nebenchats fehlgeschlagen"] }]],
+  "f2e8db5e63789635": [["count", "plural", { "=1": "Nebenchat arbeitet", "other": [["count"], " Nebenchats arbeiten"] }]],
+  "653520180bd5c572": [["count", "plural", { "=1": "Nebenchat fertig", "other": [["count"], " Nebenchats fertig"] }]],
   "e1d1f5b504ae072f": ["Worktree: ", ["path"], " (", ["branch"], ")"],
   "391fcf82f628f2a0": ["Worktree: ", ["path"]],
   "b30fabc48dd2052e": ["+", { "i": 1, "v": "v" }, " weitere"],
@@ -12205,20 +12169,8 @@
   "ade891d044b9530c": "Bis morgen",
   "fa4424456624498e": "Profile konnten nicht importiert werden",
   "84f58a794a2a5693": "In dieser Datei wurden keine Profile gefunden.",
-  "c19a62b71cbefd04": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " Profil importiert"],
-        "other": [["count"], " Profile importiert"]
-      }
-    ]
-  ],
-  "951bad9f31e6ca5c": [
-    "Diese Projekte sind hier nicht verfügbar und wurden ausgelassen: ",
-    ["projects"]
-  ],
+  "c19a62b71cbefd04": [["count", "plural", { "one": [["count"], " Profil importiert"], "other": [["count"], " Profile importiert"] }]],
+  "951bad9f31e6ca5c": ["Diese Projekte sind hier nicht verfügbar und wurden ausgelassen: ", ["projects"]],
   "0a39a2f3a59e789d": "Doppelklick oder Rechtsklick zum Bearbeiten",
   "7208bb8fa917b5ce": "Rechtsklick zum Importieren oder Exportieren",
   "2576edd22705820c": "Profile importieren…",

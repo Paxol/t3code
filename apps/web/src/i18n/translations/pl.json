@@ -4286,54 +4286,10 @@
   "156e2b42b0b5133e": [
     ["count", "plural", { "few": [["count"], " procesy terminala uruchomione. Otwórz terminal"], "many": [["count"], " procesów terminala uruchomionych. Otwórz terminal"], "one": [["count"], " proces terminala uruchomiony. Otwórz terminal"], "other": [["count"], " procesów terminala uruchomionych. Otwórz terminal"] }]
   ],
-  "f236f2d083de1a9a": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Czat boczny potrzebuje Ciebie",
-        "few": [["count"], " czaty boczne potrzebują Ciebie"],
-        "many": [["count"], " czatów bocznych potrzebuje Ciebie"],
-        "other": [["count"], " czaty boczne potrzebują Ciebie"]
-      }
-    ]
-  ],
-  "0ffddd2ca16cec95": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Czat boczny zakończył się błędem",
-        "few": [["count"], " czaty boczne zakończyły się błędem"],
-        "many": [["count"], " czatów bocznych zakończyło się błędem"],
-        "other": [["count"], " czaty boczne zakończyły się błędem"]
-      }
-    ]
-  ],
-  "f2e8db5e63789635": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Czat boczny pracuje",
-        "few": [["count"], " czaty boczne pracują"],
-        "many": [["count"], " czatów bocznych pracuje"],
-        "other": [["count"], " czaty boczne pracują"]
-      }
-    ]
-  ],
-  "653520180bd5c572": [
-    [
-      "count",
-      "plural",
-      {
-        "=1": "Czat boczny gotowy",
-        "few": [["count"], " czaty boczne gotowe"],
-        "many": [["count"], " czatów bocznych gotowych"],
-        "other": [["count"], " czaty boczne gotowe"]
-      }
-    ]
-  ],
+  "f236f2d083de1a9a": [["count", "plural", { "=1": "Czat boczny potrzebuje Ciebie", "few": [["count"], " czaty boczne potrzebują Ciebie"], "many": [["count"], " czatów bocznych potrzebuje Ciebie"], "other": [["count"], " czaty boczne potrzebują Ciebie"] }]],
+  "0ffddd2ca16cec95": [["count", "plural", { "=1": "Czat boczny zakończył się błędem", "few": [["count"], " czaty boczne zakończyły się błędem"], "many": [["count"], " czatów bocznych zakończyło się błędem"], "other": [["count"], " czaty boczne zakończyły się błędem"] }]],
+  "f2e8db5e63789635": [["count", "plural", { "=1": "Czat boczny pracuje", "few": [["count"], " czaty boczne pracują"], "many": [["count"], " czatów bocznych pracuje"], "other": [["count"], " czaty boczne pracują"] }]],
+  "653520180bd5c572": [["count", "plural", { "=1": "Czat boczny gotowy", "few": [["count"], " czaty boczne gotowe"], "many": [["count"], " czatów bocznych gotowych"], "other": [["count"], " czaty boczne gotowe"] }]],
   "e1d1f5b504ae072f": ["Worktree: ", ["path"], " (", ["branch"], ")"],
   "391fcf82f628f2a0": ["Worktree: ", ["path"]],
   "b30fabc48dd2052e": ["+", { "i": 1, "v": "v" }, " więcej"],
@@ -12653,18 +12609,7 @@
   "ade891d044b9530c": "Do jutra",
   "fa4424456624498e": "Nie udało się zaimportować profili",
   "84f58a794a2a5693": "W tym pliku nie znaleziono profili.",
-  "c19a62b71cbefd04": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Zaimportowano ", ["count"], " profil"],
-        "few": ["Zaimportowano ", ["count"], " profile"],
-        "many": ["Zaimportowano ", ["count"], " profili"],
-        "other": ["Zaimportowano ", ["count"], " profilu"]
-      }
-    ]
-  ],
+  "c19a62b71cbefd04": [["count", "plural", { "one": ["Zaimportowano ", ["count"], " profil"], "few": ["Zaimportowano ", ["count"], " profile"], "many": ["Zaimportowano ", ["count"], " profili"], "other": ["Zaimportowano ", ["count"], " profilu"] }]],
   "951bad9f31e6ca5c": ["Te projekty nie są tu dostępne i zostały pominięte: ", ["projects"]],
   "0a39a2f3a59e789d": "Kliknij dwukrotnie lub prawym przyciskiem, aby edytować",
   "7208bb8fa917b5ce": "Kliknij prawym przyciskiem, aby importować lub eksportować",
