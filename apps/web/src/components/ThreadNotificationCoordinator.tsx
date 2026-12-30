@@ -55,6 +55,7 @@ import {
   buildSidebarProjectSnapshots,
   resolveSidebarProjectScope,
 } from "../sidebarProjectGrouping";
+import { activeProfileProjectKeys, useSidebarProfilesStore } from "../sidebarProfilesStore";
 import { useUiStateStore } from "../uiStateStore";
 import { environmentProjects } from "../state/projects";
 import { primaryEnvironmentIdAtom } from "../state/primaryEnvironment";
@@ -596,6 +597,7 @@ export function startThreadNotifications(
     const scope = resolveSidebarProjectScope({
       groups,
       keys: useUiStateStore.getState().sidebarProjectScopeKeys,
+      profileKeys: activeProfileProjectKeys(useSidebarProfilesStore.getState()),
       settings,
     });
     scopedProjectKeys = scope.scopedProjectKeys;
@@ -603,6 +605,9 @@ export function startThreadNotifications(
   };
   const unsubscribeProjectScope = useUiStateStore.subscribe((state, previous) => {
     if (state.sidebarProjectScopeKeys !== previous.sidebarProjectScopeKeys) syncProjectScope();
+  });
+  const unsubscribeProfiles = useSidebarProfilesStore.subscribe((state, previous) => {
+    if (activeProfileProjectKeys(state) !== activeProfileProjectKeys(previous)) syncProjectScope();
   });
   const unsubscribeProjects = [
     registry.subscribe(environmentProjects.projectsAtom, syncProjectScope),
@@ -638,6 +643,7 @@ export function startThreadNotifications(
   return () => {
     unsubscribeSettings();
     unsubscribeProjectScope();
+    unsubscribeProfiles();
     for (const unsubscribe of unsubscribeProjects) unsubscribe();
     unsubscribeEnvironmentIds();
     for (const unsubscribe of unsubscribeHidden) unsubscribe();

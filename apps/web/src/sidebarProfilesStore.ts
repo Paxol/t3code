@@ -4,8 +4,9 @@ import { create } from "zustand";
 import { PROJECT_ICON_COLORS } from "./projectIconColors";
 
 /**
- * Browser-style sidebar profiles. A profile is a named, colored set of project scope keys;
- * switching profiles sets the sidebar's project scope. Stored per browser like the scope itself.
+ * Browser-style sidebar profiles. A profile is a named, colored set of project scope keys. The
+ * active one limits the sidebar to its projects; the project filter narrows that further and is
+ * stored apart, so filtering never edits a profile. Stored per browser like the filter.
  */
 export interface SidebarProfile {
   readonly id: string;
@@ -201,6 +202,13 @@ export function profileSendTargets(
       const checked = profile.projectKeys.includes(projectKey);
       return { id: profile.id, name: profile.name, checked, disabled: checked && !activeHolds };
     });
+}
+
+/** The active profile's projects, or null under "All projects". */
+export function activeProfileProjectKeys(state: PersistedProfiles): readonly string[] | null {
+  return (
+    state.profiles.find((profile) => profile.id === state.activeProfileId)?.projectKeys ?? null
+  );
 }
 
 export const useSidebarProfilesStore = create<SidebarProfilesStore>((set, get) => {

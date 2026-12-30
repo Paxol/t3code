@@ -115,6 +115,7 @@ describe("environment grouping", () => {
     const scope = resolveSidebarProjectScope({
       groups: buildSidebarProjectSnapshots({ ...input, excludedEnvironmentIds: remoteOnly }),
       keys: restored,
+      profileKeys: null,
     });
     expect(scope.projectScopeKeys).toEqual(keys);
     expect(scope.scopedProjectKeys).toEqual(new Set(["env-remote:project-1"]));

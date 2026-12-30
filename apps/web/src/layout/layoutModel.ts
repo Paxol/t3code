@@ -104,7 +104,7 @@ export function targetKey(target: ThreadRouteTarget): string {
 }
 
 /** Two tabs with the same key show the same thing; opening one focuses the other. */
-export function layoutTabContentKey(content: LayoutTabContent): string {
+function layoutTabContentKey(content: LayoutTabContent): string {
   switch (content.kind) {
     case "chat":
       return `chat:${targetKey(content.target)}`;
@@ -453,14 +453,6 @@ export function canCloseLayoutTab(state: LayoutState, tabId: string): boolean {
   const found = findLayoutTab(state, tabId);
   if (!found) return false;
   return !(countLayoutTabs(state) === 1 && found.tab.content.kind === "launcher");
-}
-
-export function closeLayoutTabs(
-  state: LayoutState,
-  tabIds: readonly string[],
-  options: { remember?: boolean } = {},
-): LayoutState {
-  return tabIds.reduce((next, tabId) => closeLayoutTab(next, tabId, options), state);
 }
 
 /** Reopens the most recently closed tab where it was, skipping ones open again since. */
