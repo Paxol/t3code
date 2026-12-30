@@ -19,6 +19,7 @@ import { useStableCallback } from "~/hooks/useStableCallback";
 import { cn, isMacPlatform } from "~/lib/utils";
 import { PROJECT_ICON_COLORS, projectIconColorClassName } from "~/projectIconColors";
 import {
+  activeProfileProjectKeys,
   resolveProfilesImport,
   serializeProfilesExport,
   type SidebarProfile,
@@ -210,20 +211,23 @@ type ProfileHud = {
 export interface SidebarProfileBarProps {
   readonly scopeGroups: readonly SidebarProjectSnapshot[];
   readonly badges: ReadonlyMap<string | null, ProfileBadge>;
-  readonly projectScopeKeys: readonly string[];
-  readonly onSetProjectScopeKeys: (keys: readonly string[]) => void;
+  readonly projectFilterKeys: readonly string[];
+  /** A filter chosen under one profile does not carry over to the next. */
+  readonly onClearProjectFilter: () => void;
+  readonly onActiveProfileEdited: () => void;
 }
 
 /**
  * Browser-style profile switcher pinned to the bottom of the sidebar. Each profile remembers a
- * set of projects; switching sets the sidebar's project scope. Double-click or right-click a
- * profile to edit it.
+ * set of projects; switching limits the sidebar to them. Double-click or right-click a profile
+ * to edit it.
  */
 export function SidebarProfileBar({
   scopeGroups,
   badges,
-  projectScopeKeys,
-  onSetProjectScopeKeys,
+  projectFilterKeys,
+  onClearProjectFilter,
+  onActiveProfileEdited,
 }: SidebarProfileBarProps) {
   const gt = useGT();
   const profiles = useSidebarProfilesStore((store) => store.profiles);
@@ -255,8 +259,8 @@ export function SidebarProfileBar({
   const switchTo = (profile: SidebarProfile | null, direction?: 1 | -1) => {
     const id = profile?.id ?? null;
     if (id === activeProfileId) return;
+    onClearProjectFilter();
     setActiveProfileId(id);
-    onSetProjectScopeKeys(profile?.projectKeys ?? []);
     showHud(profile);
     const list = sidebarListOf(rootRef.current);
     if (list) {
@@ -351,10 +355,7 @@ export function SidebarProfileBar({
   const importProfiles = useSidebarProfilesStore((store) => store.importProfiles);
   const [transferAnchor, setTransferAnchor] = useState<HTMLElement | null>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
-  const activeProjectKeys = () => {
-    const state = useSidebarProfilesStore.getState();
-    return state.profiles.find((profile) => profile.id === state.activeProfileId)?.projectKeys;
-  };
+  const activeProjectKeys = () => activeProfileProjectKeys(useSidebarProfilesStore.getState());
   const importFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];
     // The same file can be picked again.
@@ -375,9 +376,8 @@ export function SidebarProfileBar({
     }
     const keysBefore = activeProjectKeys();
     importProfiles(resolved.profiles);
-    // The sidebar's scope mirrors the active profile, which an import can replace.
-    const keys = activeProjectKeys();
-    if (keys !== undefined && keys !== keysBefore) onSetProjectScopeKeys(keys);
+    // An import can replace the active profile's projects.
+    if (activeProjectKeys() !== keysBefore) onActiveProfileEdited();
     const count = resolved.profiles.length;
     const title = gt`${plural(
       { count },
@@ -450,8 +450,8 @@ export function SidebarProfileBar({
         onMenu={setTransferAnchor}
         onClick={(anchor) => {
           // Starting from "All projects" with a filter applied turns that filter into the profile.
-          const profile = createProfile(activeProfileId === null ? projectScopeKeys : []);
-          onSetProjectScopeKeys(profile.projectKeys);
+          const profile = createProfile(activeProfileId === null ? projectFilterKeys : []);
+          onClearProjectFilter();
           showHud(profile);
           openEditor(profile.id, anchor);
         }}
@@ -471,7 +471,8 @@ export function SidebarProfileBar({
               profile={editingProfile}
               isActive={editingProfile.id === activeProfileId}
               scopeGroups={scopeGroups}
-              onSetProjectScopeKeys={onSetProjectScopeKeys}
+              onClearProjectFilter={onClearProjectFilter}
+              onActiveProfileEdited={onActiveProfileEdited}
               onDone={() => setEditing(null)}
             />
           </PopoverPopup>
@@ -630,7 +631,8 @@ function ProfileEditor(props: {
   readonly profile: SidebarProfile;
   readonly isActive: boolean;
   readonly scopeGroups: readonly SidebarProjectSnapshot[];
-  readonly onSetProjectScopeKeys: (keys: readonly string[]) => void;
+  readonly onClearProjectFilter: () => void;
+  readonly onActiveProfileEdited: () => void;
   readonly onDone: () => void;
 }) {
   const gt = useGT();
@@ -657,7 +659,7 @@ function ProfileEditor(props: {
       ? profile.projectKeys.filter((candidate) => candidate !== key)
       : [...profile.projectKeys, key];
     updateProfile(profile.id, { projectKeys });
-    if (props.isActive) props.onSetProjectScopeKeys(projectKeys);
+    if (props.isActive) props.onActiveProfileEdited();
   };
 
   return (
@@ -765,8 +767,8 @@ function ProfileEditor(props: {
           size="sm"
           variant="ghost-destructive"
           onClick={() => {
+            if (props.isActive) props.onClearProjectFilter();
             deleteProfile(profile.id);
-            if (props.isActive) props.onSetProjectScopeKeys([]);
             props.onDone();
           }}
         >

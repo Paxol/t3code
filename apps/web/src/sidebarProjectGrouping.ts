@@ -113,15 +113,40 @@ export function resolveSidebarProjectScopeKey(input: {
   return group?.projectKey ?? (input.canClearMissingScope ? null : input.key);
 }
 
-export function resolveSidebarProjectScopeKeys(input: {
+interface SidebarProjectScopeInput {
   readonly groups: ReadonlyArray<SidebarProjectSnapshot>;
+  /** The project filter. It narrows the active profile and never changes it. */
   readonly keys: ReadonlyArray<string>;
+  /** The active profile's projects, or null under "All projects". */
+  readonly profileKeys: ReadonlyArray<string> | null;
   readonly settings?: ProjectGroupingSettings;
   readonly canClearMissingScope?: boolean;
-}): string[] {
-  return [
-    ...new Set(input.keys.flatMap((key) => resolveSidebarProjectScopeKey({ ...input, key }) ?? [])),
+}
+
+/**
+ * An archived project's key resolves to nothing, matching the menu. `filterKeys` is the part of
+ * the filter in effect: keys outside the active profile do not count.
+ */
+function resolveSidebarProjectKeys(input: SidebarProjectScopeInput) {
+  const archived = new Set(
+    input.groups.filter((group) => group.archived).map((group) => group.projectKey),
+  );
+  const resolve = (keys: ReadonlyArray<string>) => [
+    ...new Set(
+      keys
+        .flatMap((key) => resolveSidebarProjectScopeKey({ ...input, key }) ?? [])
+        .filter((key) => !archived.has(key)),
+    ),
   ];
+  const chosen = resolve(input.keys);
+  if (input.profileKeys === null) return { filterKeys: chosen, scopeKeys: chosen };
+  const profileKeys = resolve(input.profileKeys);
+  const filterKeys = chosen.filter((key) => profileKeys.includes(key));
+  return { filterKeys, scopeKeys: filterKeys.length > 0 ? filterKeys : profileKeys };
+}
+
+export function resolveSidebarProjectScopeKeys(input: SidebarProjectScopeInput): string[] {
+  return resolveSidebarProjectKeys(input).scopeKeys;
 }
 
 export function filterSidebarProjectScopeKeysByEnvironment(input: {
@@ -145,12 +170,8 @@ export function filterSidebarProjectScopeKeysByEnvironment(input: {
   );
 }
 
-export function resolveSidebarProjectScope(
-  input: Parameters<typeof resolveSidebarProjectScopeKeys>[0],
-) {
-  const projectScopeKeys = resolveSidebarProjectScopeKeys(input).filter(
-    (key) => !input.groups.some((group) => group.projectKey === key && group.archived),
-  );
+export function resolveSidebarProjectScope(input: SidebarProjectScopeInput) {
+  const { filterKeys, scopeKeys: projectScopeKeys } = resolveSidebarProjectKeys(input);
   const projectGroups =
     projectScopeKeys.length === 0
       ? []
@@ -165,7 +186,7 @@ export function resolveSidebarProjectScope(
             group.memberProjectRefs.map((ref) => `${ref.environmentId}:${ref.projectId}`),
           ),
         );
-  return { projectScopeKeys, projectGroups, scopedProjectKeys };
+  return { filterKeys, projectScopeKeys, projectGroups, scopedProjectKeys };
 }
 
 // Browser history, thread menus and pull-request actions can all ask for the same

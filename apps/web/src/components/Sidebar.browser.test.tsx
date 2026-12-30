@@ -55,6 +55,7 @@ import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { useThreadRunningTerminalIds } from "../state/terminalSessions";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
 import { useThreadSelectionStore } from "../threadSelectionStore";
+import { useSidebarProfilesStore } from "../sidebarProfilesStore";
 import { useUiStateStore } from "../uiStateStore";
 import type { Project } from "../types";
 import Sidebar from "./Sidebar";
@@ -210,6 +211,57 @@ it("hides and restores an environment's threads and drafts from the project pick
   await page.getByRole("checkbox", { name: "All environments" }).click();
   await expect.element(remoteThread).toBeInTheDocument();
   await expect.element(draft).toBeInTheDocument();
+});
+
+it("filters projects inside a profile without changing the profile", async () => {
+  using stack = new DisposableStack();
+  const ui = useUiStateStore.getState();
+  const profiles = useSidebarProfilesStore.getState();
+  stack.defer(() => useUiStateStore.setState(ui, true));
+  stack.defer(() => useSidebarProfilesStore.setState(profiles, true));
+  const projects = [project("web"), project("api"), project("docs")];
+  vi.mocked(useProjects).mockReturnValue(projects);
+  vi.mocked(useQuietThreadShells).mockReturnValue(
+    projects.map(({ id }, index) => threadShell(id, index)),
+  );
+  stack.defer(() => vi.mocked(useProjects).mockRestore());
+  stack.defer(() => vi.mocked(useQuietThreadShells).mockRestore());
+  const work = {
+    id: "work",
+    name: "Work",
+    color: "blue",
+    projectKeys: ["local:/projects/web", "local:/projects/api"],
+  } as const;
+  useSidebarProfilesStore.setState({ profiles: [work], activeProfileId: null });
+  useUiStateStore.setState({ sidebarProjectScopeKeys: [], sidebarExcludedEnvironmentIds: [] });
+
+  await using screen = await render(
+    <SidebarProvider>
+      <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+    </SidebarProvider>,
+  );
+  const web = screen.getByText("Thread 0").first();
+  const api = screen.getByText("Thread 1").first();
+  const docs = screen.getByText("Thread 2").first();
+  await userEvent.click(screen.getByRole("button", { name: "Work", exact: true }));
+  await expect.element(docs).not.toBeInTheDocument();
+  await expect.element(api).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("combobox", { name: "Projects", exact: true }));
+  await expect.element(page.getByRole("option", { name: "docs" })).not.toBeInTheDocument();
+  await userEvent.click(page.getByRole("option", { name: "web" }));
+  await expect.element(api).not.toBeInTheDocument();
+  await expect.element(web).toBeInTheDocument();
+  expect(useSidebarProfilesStore.getState()).toMatchObject({
+    profiles: [work],
+    activeProfileId: "work",
+  });
+
+  await userEvent.click(screen.getByRole("combobox", { name: "Projects: web" }));
+  await userEvent.click(page.getByRole("option", { name: "All projects" }));
+  await expect.element(api).toBeInTheDocument();
+  await expect.element(docs).not.toBeInTheDocument();
+  expect(useSidebarProfilesStore.getState().activeProfileId).toBe("work");
 });
 
 // regression: #38623 unsent drafts are listed above threads but mod+1..9 skipped them
