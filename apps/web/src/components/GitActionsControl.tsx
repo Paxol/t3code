@@ -34,6 +34,7 @@ import {
   CheckIcon,
   ChevronDownIcon,
   CloudDownloadIcon,
+  ExternalLinkIcon,
   CloudUploadIcon,
   FileDiffIcon,
   GitBranchPlusIcon,
@@ -56,6 +57,7 @@ import {
   type GitActionProgressPresentation,
   type GitActionIconName,
   type GitActionMenuItem,
+  type GitRepositoryPage,
   type GitQuickAction,
   type DefaultBranchConfirmableAction,
   requiresDefaultBranchConfirmation,
@@ -131,7 +133,11 @@ import {
   THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS,
   THREAD_DETAILS_PANEL_SPLIT_SEPARATOR_CLASS,
 } from "./chat/threadDetailsPanelStyles";
-import { getSourceControlPresentation, sourceControlIcon } from "~/sourceControlPresentation";
+import {
+  getSourceControlPresentation,
+  getSourceControlPresentationForKind,
+  sourceControlIcon,
+} from "~/sourceControlPresentation";
 import {
   isSourceControlProviderOffered,
   type OfferedSourceControlProviders,
@@ -163,6 +169,8 @@ interface GitActionsViewProps {
   showChanges?: boolean;
   onOpenChanges?: () => void;
   workspaceMutationId?: string | null;
+  /** The repository's page on its host, when known. */
+  repositoryPage?: GitRepositoryPage | null;
 }
 
 interface GitActionsControlProps extends GitActionsViewProps {
@@ -1032,8 +1040,10 @@ function CheckoutGitActionsControl({
   showChanges = true,
   onOpenChanges,
   workspaceMutationId = null,
+  repositoryPage = null,
 }: GitActionsControlProps) {
   const gt = useGT();
+  const openLink = useOpenLink(activeThreadRef);
   const formatDiffCount = new Intl.NumberFormat(useFormattingLocale()).format;
   const formatDiffTotal = useDiffTotalFormat();
   const messages = useMessages();
@@ -1578,6 +1588,7 @@ function CheckoutGitActionsControl({
     menuItems: gitActionMenuItems,
     canWriteSourceControl,
     canPublishRepository,
+    hasRepositoryPage: repositoryPage !== null,
     hasNotice: isDetachedHead || isCleanAndBehind || Boolean(gitStatusError),
   });
 
@@ -1657,6 +1668,27 @@ function CheckoutGitActionsControl({
           <CloudUploadIcon />
           <MenuItemLabel>
             <T>Publish repository...</T>
+          </MenuItemLabel>
+        </MenuItem>
+      ) : null}
+      {repositoryPage ? (
+        <MenuItem
+          onClick={(event) => {
+            void openLink(repositoryPage.url, { event }).catch((error: unknown) => {
+              toastManager.add(
+                stackedThreadToast({
+                  type: "error",
+                  title: gt`Unable to open link.`,
+                  description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
+                  ...(threadToastData !== undefined ? { data: threadToastData } : {}),
+                }),
+              );
+            });
+          }}
+        >
+          <ExternalLinkIcon />
+          <MenuItemLabel>
+            {gt`Open ${{ provider: getSourceControlPresentationForKind(repositoryPage.provider).providerName }} repository`}
           </MenuItemLabel>
         </MenuItem>
       ) : null}

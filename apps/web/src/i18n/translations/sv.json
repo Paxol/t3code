@@ -3134,6 +3134,7 @@
   "a2387337845d97a8": "Det går inte att öppna redigeraren.",
   "f82a455291991916": "Det gick inte att öppna filen",
   "6a79152ed8331ff2": "Git-initieringen misslyckades",
+  "60752de366664ace": ["Öppna ", ["provider"], "-repo"],
   "e6283a02e2eee449": ["Frånkopplat HEAD: skapa och checka ut en gren för att aktivera push och åtgärder för ", ["term", "select", { "cr": "ändringsbegäran", "mr": "merge request", "other": "pull request" }], "."],
   "dd0d376a9100cb49": ["Git-åtgärder för ", ["name"]],
   "2baafdd458681dbe": "Git-åtgärder",

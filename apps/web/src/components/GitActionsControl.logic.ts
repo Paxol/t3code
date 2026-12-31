@@ -1,3 +1,4 @@
+import type { RepositoryIdentity } from "@t3tools/contracts/environment";
 import type {
   GitRunStackedActionResult,
   GitStackedAction,
@@ -5,12 +6,17 @@ import type {
 } from "@t3tools/contracts/git";
 import type { PullRequestChangeBreakdown } from "@t3tools/contracts/pullRequest";
 import type { ReviewDiffPreviewSource } from "@t3tools/contracts/review";
+import type { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
 import { summarizeChangedFiles } from "@t3tools/shared/changedFileKind";
 import { isTemporaryWorktreeBranch } from "@t3tools/shared/git";
 import { mSource, msg, select } from "gt-react";
 import type { MessageResolver } from "../i18n/messages";
 import { changeRequestTermKind } from "./pullRequest/changeRequestTerm";
-import type { ChangeRequestTerminology } from "@t3tools/client-runtime/source-control-clients";
+import { projectChangeRequestUrl } from "@t3tools/client-runtime/change-request-links";
+import {
+  sourceControlClients,
+  type ChangeRequestTerminology,
+} from "@t3tools/client-runtime/source-control-clients";
 import {
   changeRequestTerminologyFor,
   type DefaultBranchActionDialogCopy,
@@ -296,13 +302,35 @@ export function getMenuActionDisabledReason(
   );
 }
 
+export interface GitRepositoryPage {
+  readonly url: string;
+  readonly provider: SourceControlProviderKind;
+}
+
+/** The project repository's page on its host, or null when the host is unknown. */
+export function resolveRepositoryPage(
+  identity: RepositoryIdentity | null | undefined,
+): GitRepositoryPage | null {
+  const repository = sourceControlClients.repositorySelector(identity);
+  if (identity?.provider === undefined || repository === null) return null;
+  // Hosts spell web addresses only for change requests, so read the repository back out of one.
+  const changeRequestUrl = projectChangeRequestUrl(identity, repository, 1);
+  if (changeRequestUrl === null) return null;
+  const url = sourceControlClients
+    .get(identity.provider)
+    .parseChangeRequestUrl(new URL(changeRequestUrl))?.repositoryUrl;
+  return url === undefined ? null : { url, provider: identity.provider };
+}
+
 export function hasUsableGitMenuContent(input: {
   readonly menuItems: readonly GitActionMenuItem[];
   readonly canWriteSourceControl: boolean;
   readonly canPublishRepository: boolean;
+  readonly hasRepositoryPage: boolean;
   readonly hasNotice: boolean;
 }): boolean {
   return (
+    input.hasRepositoryPage ||
     input.canPublishRepository ||
     input.hasNotice ||
     (input.canWriteSourceControl && input.menuItems.some((item) => !item.disabled))

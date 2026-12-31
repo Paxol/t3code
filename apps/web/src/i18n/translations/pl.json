@@ -3819,6 +3819,7 @@
   "a2387337845d97a8": "Otwieranie w edytorze jest niedostępne.",
   "f82a455291991916": "Nie udało się otworzyć pliku",
   "6a79152ed8331ff2": "Inicjalizacja gita nie powiodła się",
+  "60752de366664ace": ["Otwórz repozytorium ", ["provider"]],
   "e6283a02e2eee449": ["Odłączony HEAD: utwórz i checkoutnij gałąź, aby włączyć działania push i ", ["term", "select", { "cr": "zgłoszenie zmian", "mr": "merge request", "other": "pull request" }], "."],
   "dd0d376a9100cb49": ["Działania git dla ", ["name"]],
   "2baafdd458681dbe": "Działania git",

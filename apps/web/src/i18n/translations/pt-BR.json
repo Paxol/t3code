@@ -3328,6 +3328,7 @@
   "a2387337845d97a8": "Não é possível abrir o editor.",
   "f82a455291991916": "Não foi possível abrir o arquivo",
   "6a79152ed8331ff2": "Falha ao inicializar o Git",
+  "60752de366664ace": ["Abrir repositório do ", ["provider"]],
   "e6283a02e2eee449": ["HEAD desanexado: crie um branch e faça checkout dele para ativar as ações de push e de ", ["term", "select", { "cr": "solicitação de alteração", "mr": "merge request", "other": "pull request" }], "."],
   "dd0d376a9100cb49": ["Ações do Git para ", ["name"]],
   "2baafdd458681dbe": "Ações do Git",
