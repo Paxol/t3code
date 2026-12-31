@@ -363,6 +363,97 @@ it("filters projects inside a profile without changing the profile", async () =>
   });
 });
 
+it.each([{ boring: false }, { boring: true }])(
+  "lists threads that need attention across projects by last activity, boring=$boring",
+  async ({ boring }) => {
+    using stack = new DisposableStack();
+    const ui = useUiStateStore.getState();
+    const profiles = useSidebarProfilesStore.getState();
+    const settings = getClientSettings();
+    stack.defer(() => useUiStateStore.setState(ui, true));
+    stack.defer(() => useSidebarProfilesStore.setState(profiles, true));
+    stack.defer(() => __setClientSettingsForTests(settings));
+    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, boringSidebarEnabled: boring });
+    const web = project("web");
+    const api = project("api");
+    vi.mocked(useProjects).mockReturnValue([web, api]);
+    const ran = (
+      owner: Project,
+      index: number,
+      completedAt: string,
+      patch: Partial<EnvironmentThreadShell> = {},
+    ): EnvironmentThreadShell => {
+      const thread = threadShell(owner.id, index);
+      return {
+        ...thread,
+        latestRun: {
+          runId: RunId.make(`run-${index}`),
+          status: "completed",
+          requestedAt: "2026-01-01T00:00:00.000Z",
+          startedAt: "2026-01-01T00:00:00.000Z",
+          completedAt,
+        } as EnvironmentThreadShell["latestRun"],
+        lastVisitedAt: "2026-01-01T00:00:00.000Z",
+        ...patch,
+      };
+    };
+    const seen = "2026-01-09T00:00:00.000Z";
+    const threads = [
+      ran(web, 0, "2026-01-02T00:00:00.000Z"),
+      ran(api, 1, "2026-01-04T00:00:00.000Z", { hasPendingApprovals: true, lastVisitedAt: seen }),
+      ran(web, 2, "2026-01-03T00:00:00.000Z", { pinnedAt: "2026-01-01T00:00:00.000Z" }),
+      ran(api, 3, "2026-01-05T00:00:00.000Z", { lastVisitedAt: seen }),
+      ran(api, 4, "2026-01-06T00:00:00.000Z", {
+        settledOverride: "settled",
+        settledAt: "2026-01-06T00:00:00.000Z",
+      }),
+    ];
+    vi.mocked(useQuietThreadShells).mockReturnValue(threads);
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+    stack.defer(() => vi.mocked(useProjects).mockRestore());
+    stack.defer(() => vi.mocked(useQuietThreadShells).mockRestore());
+    stack.defer(() => vi.mocked(useThreadRouteTarget).mockRestore());
+    useSidebarProfilesStore.setState({ profiles: [], activeProfileId: null });
+    useUiStateStore.setState({ sidebarProjectScopeKeys: [], sidebarExcludedEnvironmentIds: [] });
+    const routeReveal = { observedKey: null, pendingKey: null };
+    const sidebar = () => (
+      <SidebarProvider>
+        <Sidebar routeReveal={routeReveal} />
+      </SidebarProvider>
+    );
+    await using screen = await render(sidebar());
+    const listed = () =>
+      [...screen.container.querySelectorAll<HTMLElement>("[data-thread-item]")].map(
+        (row) => row.dataset.threadItem,
+      );
+
+    await userEvent.click(screen.getByRole("button", { name: "Needs attention", exact: true }));
+    await expect.poll(listed).toEqual(["local:thread-1", "local:thread-2", "local:thread-0"]);
+    await expect.element(screen.getByTestId("sidebar-project-folder")).not.toBeInTheDocument();
+
+    const open = async (thread: EnvironmentThreadShell) => {
+      vi.mocked(useThreadRouteTarget).mockReturnValue({
+        kind: "server",
+        threadRef: scopeThreadRef(thread.environmentId, thread.id),
+      });
+      await screen.rerender(sidebar());
+    };
+    // Reading a thread keeps its row until another one opens.
+    await open(threads[2]!);
+    vi.mocked(useQuietThreadShells).mockReturnValue(
+      threads.map((thread, index) => (index === 2 ? { ...thread, lastVisitedAt: seen } : thread)),
+    );
+    await screen.rerender(sidebar());
+    await expect.poll(listed).toEqual(["local:thread-1", "local:thread-2", "local:thread-0"]);
+    // An open thread that needs nothing is not listed.
+    await open(threads[3]!);
+    await expect.poll(listed).toEqual(["local:thread-1", "local:thread-0"]);
+
+    await userEvent.click(screen.getByRole("button", { name: "All projects", exact: true }));
+    await expect.element(screen.getByText("Thread 3").first()).toBeInTheDocument();
+  },
+);
+
 // regression: #38623 unsent drafts are listed above threads but mod+1..9 skipped them
 describe("sidebar numbered jumps", () => {
   it("numbers the unsent draft at the top before the threads below it", async () => {
