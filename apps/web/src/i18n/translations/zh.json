@@ -2509,6 +2509,7 @@
   "a2387337845d97a8": "无法打开编辑器。",
   "f82a455291991916": "无法打开文件",
   "6a79152ed8331ff2": "Git 初始化失败",
+  "60752de366664ace": ["打开 ", ["provider"], " 仓库"],
   "e6283a02e2eee449": ["分离的 HEAD：请创建并检出一个分支以启用推送和 ", ["term", "select", { "cr": "change request", "mr": "merge request", "other": "pull request" }], " 操作。"],
   "dd0d376a9100cb49": [["name"], " 的 Git 操作"],
   "2baafdd458681dbe": "Git 操作",

@@ -3390,6 +3390,7 @@
   "a2387337845d97a8": "L’ouverture dans l’éditeur n’est pas disponible.",
   "f82a455291991916": "Impossible d’ouvrir le fichier",
   "6a79152ed8331ff2": "Échec de l’initialisation de Git",
+  "60752de366664ace": ["Ouvrir le dépôt ", ["provider"]],
   "e6283a02e2eee449": ["HEAD détachée : créez une branche et basculez dessus pour activer le push et les actions de ", ["term", "select", { "cr": "demande de modification", "mr": "merge request", "other": "pull request" }], "."],
   "dd0d376a9100cb49": ["Actions Git pour ", ["name"]],
   "2baafdd458681dbe": "Actions Git",

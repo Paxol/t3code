@@ -3364,6 +3364,7 @@
   "a2387337845d97a8": "No se pueden abrir editores.",
   "f82a455291991916": "No se puede abrir el archivo",
   "6a79152ed8331ff2": "Falló la inicialización de Git",
+  "60752de366664ace": ["Abrir repositorio de ", ["provider"]],
   "e6283a02e2eee449": ["HEAD desacoplado: crea una rama y haz checkout para activar las acciones de push y de ", ["term", "select", { "cr": "solicitud de cambios", "mr": "merge request", "other": "pull request" }], "."],
   "dd0d376a9100cb49": ["Acciones de Git para ", ["name"]],
   "2baafdd458681dbe": "Acciones de Git",

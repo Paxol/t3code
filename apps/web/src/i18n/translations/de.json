@@ -3510,6 +3510,7 @@
   "a2387337845d97a8": "Editor kann nicht geöffnet werden.",
   "f82a455291991916": "Datei kann nicht geöffnet werden",
   "6a79152ed8331ff2": "Git-Initialisierung fehlgeschlagen",
+  "60752de366664ace": [["provider"], "-Repository öffnen"],
   "e6283a02e2eee449": [
     [
       "term",
