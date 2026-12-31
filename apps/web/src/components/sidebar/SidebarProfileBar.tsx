@@ -1,9 +1,11 @@
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
+import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { msg, part, plural, useGT, useMessages } from "gt-react";
 import {
+  BellIcon,
   CheckIcon,
   DownloadIcon,
   LayersIcon,
@@ -20,6 +22,7 @@ import { cn, isMacPlatform } from "~/lib/utils";
 import { PROJECT_ICON_COLORS, projectIconColorClassName } from "~/projectIconColors";
 import {
   activeProfileProjectKeys,
+  ATTENTION_VIEW_ID,
   resolveProfilesImport,
   serializeProfilesExport,
   type SidebarProfile,
@@ -124,6 +127,7 @@ type BadgeKind = "attention" | "failed" | "done" | "working";
 const BADGE_KIND_BY_LABEL = new Map<string, BadgeKind>([
   [msg("Pending Approval"), "attention"],
   [msg("Awaiting Input"), "attention"],
+  [msg("Needs you"), "attention"],
   [msg("Guest Request"), "attention"],
   [msg("Failed"), "failed"],
   [msg("Plan Ready"), "done"],
@@ -131,6 +135,34 @@ const BADGE_KIND_BY_LABEL = new Map<string, BadgeKind>([
   [msg("Working"), "working"],
 ]);
 const BADGE_RANK: Record<BadgeKind, number> = { attention: 4, failed: 3, done: 2, working: 1 };
+
+function resolveThreadBadge(
+  thread: EnvironmentThreadShell,
+  lastVisitedAt: string | null | undefined,
+) {
+  const pill = resolveThreadStatusPill({ thread: { ...thread, lastVisitedAt } });
+  const kind = pill ? BADGE_KIND_BY_LABEL.get(pill.label) : undefined;
+  return pill && kind ? { pill, kind } : null;
+}
+
+/**
+ * The threads waiting on the user in any project: a request, a failure, or a finished run they
+ * have not opened. Settled and snoozed threads are already dealt with.
+ */
+export function resolveAttentionThreads(input: {
+  readonly threads: readonly EnvironmentThreadShell[];
+  readonly delegatedUnderParent: ReadonlySet<string>;
+  readonly lastVisitedAt: (thread: EnvironmentThreadShell) => string | null | undefined;
+}): readonly EnvironmentThreadShell[] {
+  const now = new Date().toISOString();
+  return filterVisibleThreadListThreads(input.threads, {
+    delegatedUnderParent: input.delegatedUnderParent,
+  }).filter((thread) => {
+    if (thread.settledOverride === "settled" || effectiveSnoozed(thread, { now })) return false;
+    const badge = resolveThreadBadge(thread, input.lastVisitedAt(thread));
+    return badge !== null && badge.kind !== "working";
+  });
+}
 
 /**
  * Rolls the thread rows' status up per profile, keyed by profile id (null for All projects).
@@ -175,11 +207,9 @@ export function resolveProfileBadges(input: {
   for (const thread of input.threads) {
     if (thread.archivedAt !== null || !input.isListed(thread)) continue;
     if (effectiveSnoozed(thread, { now })) continue;
-    const pill = resolveThreadStatusPill({
-      thread: { ...thread, lastVisitedAt: input.lastVisitedAt(thread) },
-    });
-    const kind = pill ? BADGE_KIND_BY_LABEL.get(pill.label) : undefined;
-    if (!pill || !kind) continue;
+    const badge = resolveThreadBadge(thread, input.lastVisitedAt(thread));
+    if (badge === null) continue;
+    const { kind, pill } = badge;
     add(null, kind, pill);
     const groupKey = groupKeyByProject.get(`${thread.environmentId}:${thread.projectId}`);
     if (groupKey === undefined) continue;
@@ -200,10 +230,17 @@ function downloadProfilesFile(contents: string) {
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
+/** What the bar can switch to: a profile, the attention list, or null for "All projects". */
+type SidebarView = SidebarProfile | typeof ATTENTION_VIEW_ID | null;
+
+function sidebarViewId(view: SidebarView): string | null {
+  return view === null || view === ATTENTION_VIEW_ID ? view : view.id;
+}
+
 type ProfileHud = {
   readonly key: number;
   readonly name: string;
-  readonly profile: SidebarProfile | null;
+  readonly view: SidebarView;
   readonly rect: { left: number; top: number; width: number; height: number };
   readonly leaving: boolean;
 };
@@ -211,6 +248,7 @@ type ProfileHud = {
 export interface SidebarProfileBarProps {
   readonly scopeGroups: readonly SidebarProjectSnapshot[];
   readonly badges: ReadonlyMap<string | null, ProfileBadge>;
+  readonly attentionBadge: ProfileBadge | undefined;
   readonly projectFilterKeys: readonly string[];
   /** A filter chosen under one profile does not carry over to the next. */
   readonly onClearProjectFilter: () => void;
@@ -220,11 +258,12 @@ export interface SidebarProfileBarProps {
 /**
  * Browser-style profile switcher pinned to the bottom of the sidebar. Each profile remembers a
  * set of projects; switching limits the sidebar to them. Double-click or right-click a profile
- * to edit it.
+ * to edit it. "Needs attention" lists the threads waiting on the user across every project.
  */
 export function SidebarProfileBar({
   scopeGroups,
   badges,
+  attentionBadge,
   projectFilterKeys,
   onClearProjectFilter,
   onActiveProfileEdited,
@@ -239,42 +278,45 @@ export function SidebarProfileBar({
   const rootRef = useRef<HTMLDivElement>(null);
   const [hud, setHud] = useState<ProfileHud | null>(null);
 
-  const showHud = (profile: SidebarProfile | null) => {
+  const showHud = (view: SidebarView) => {
     const sidebar = rootRef.current?.closest('[data-slot="sidebar"]');
     if (!sidebar) return;
     const { left, top, width, height } = sidebar.getBoundingClientRect();
     setHud((current) => ({
       key: (current?.key ?? 0) + 1,
-      name: profile?.name ?? gt`All projects`,
-      profile,
+      name:
+        view === null
+          ? gt`All projects`
+          : view === ATTENTION_VIEW_ID
+            ? gt`Needs attention`
+            : view.name,
+      view,
       rect: { left, top, width, height },
       leaving: false,
     }));
   };
 
-  const profileIndex = (id: string | null) =>
-    id === null ? 0 : profiles.findIndex((profile) => profile.id === id) + 1;
+  const views: readonly SidebarView[] = [null, ATTENTION_VIEW_ID, ...profiles];
+  const viewIndex = (id: string | null) => views.findIndex((view) => sidebarViewId(view) === id);
 
   // Clicks deal from the side of the chip picked; swipes pass the swipe's direction.
-  const switchTo = (profile: SidebarProfile | null, direction?: 1 | -1) => {
-    const id = profile?.id ?? null;
+  const switchTo = (view: SidebarView, direction?: 1 | -1) => {
+    const id = sidebarViewId(view);
     // Without a profile the sidebar can still be filtered; "All projects" then clears the filter.
     if (id === activeProfileId && (id !== null || projectFilterKeys.length === 0)) return;
     onClearProjectFilter();
     setActiveProfileId(id);
-    showHud(profile);
+    showHud(view);
     const list = sidebarListOf(rootRef.current);
     if (list) {
-      dealList(list, direction ?? (profileIndex(id) > profileIndex(activeProfileId) ? 1 : -1));
+      dealList(list, direction ?? (viewIndex(id) > viewIndex(activeProfileId) ? 1 : -1));
     }
   };
 
   // The wheel listener lives for the sidebar's lifetime; it steps with the latest profiles.
   const step = useStableCallback((direction: 1 | -1) => {
-    const order = [null, ...profiles];
-    const index = order.findIndex((profile) => (profile?.id ?? null) === activeProfileId);
     // Wraps around: past the last profile comes "All projects", and before it the last profile.
-    const next = order[(index + direction + order.length) % order.length];
+    const next = views[(viewIndex(activeProfileId) + direction + views.length) % views.length];
     if (next !== undefined) switchTo(next, direction);
   });
 
@@ -413,6 +455,22 @@ export function SidebarProfileBar({
       >
         <LayersIcon className="size-3.5" />
       </ProfileChip>
+      <ProfileChip
+        label={
+          <span className="flex flex-col gap-0.5">
+            <span>{gt`Needs attention`}</span>
+            <BadgeSummary badge={attentionBadge} />
+          </span>
+        }
+        ariaLabel={gt`Needs attention`}
+        active={activeProfileId === ATTENTION_VIEW_ID}
+        badge={activeProfileId === ATTENTION_VIEW_ID ? undefined : attentionBadge}
+        className="text-muted-foreground"
+        onClick={() => switchTo(ATTENTION_VIEW_ID)}
+        onMenu={setTransferAnchor}
+      >
+        <BellIcon className="size-3.5" />
+      </ProfileChip>
       {profiles.map((profile) => (
         <ProfileChip
           key={profile.id}
@@ -520,6 +578,7 @@ export function SidebarProfileBar({
 
 /** A brief, see-through name card centered on the sidebar after a switch. Never takes input. */
 function ProfileSwitchHud({ hud }: { readonly hud: ProfileHud }) {
+  const profile = hud.view === null || hud.view === ATTENTION_VIEW_ID ? null : hud.view;
   return (
     <div
       aria-live="polite"
@@ -536,14 +595,16 @@ function ProfileSwitchHud({ hud }: { readonly hud: ProfileHud }) {
         <span
           className={cn(
             "grid size-6 place-items-center rounded-full",
-            hud.profile ? projectIconColorClassName(hud.profile.color) : "text-muted-foreground",
+            profile ? projectIconColorClassName(profile.color) : "text-muted-foreground",
           )}
           style={{ backgroundColor: "color-mix(in srgb, currentColor 18%, transparent)" }}
         >
-          {hud.profile ? (
+          {profile ? (
             <span className="text-2xs leading-none font-semibold">
-              {profileInitial(hud.profile.name)}
+              {profileInitial(profile.name)}
             </span>
+          ) : hud.view === ATTENTION_VIEW_ID ? (
+            <BellIcon className="size-3.5" />
           ) : (
             <LayersIcon className="size-3.5" />
           )}

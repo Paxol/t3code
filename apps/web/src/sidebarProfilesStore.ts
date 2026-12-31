@@ -15,6 +15,12 @@ export interface SidebarProfile {
   readonly projectKeys: readonly string[];
 }
 
+/**
+ * Stored as the active profile id while the sidebar lists the threads that need attention. No
+ * profile has this id, so the project scope reads as "All projects".
+ */
+export const ATTENTION_VIEW_ID = "attention";
+
 export type ImportedProfile = Pick<SidebarProfile, "name" | "color" | "projectKeys">;
 
 interface PersistedProfiles {
@@ -45,6 +51,11 @@ const NEW_PROFILE_COLORS = PROJECT_ICON_COLORS.map((entry) => entry.value).filte
   (color) => color !== "gray",
 );
 
+function knownActiveId(profiles: readonly SidebarProfile[], id: unknown): string | null {
+  if (id === ATTENTION_VIEW_ID) return ATTENTION_VIEW_ID;
+  return profiles.find((profile) => profile.id === id)?.id ?? null;
+}
+
 function readPersisted(): PersistedProfiles {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -63,10 +74,7 @@ function readPersisted(): PersistedProfiles {
         } satisfies SidebarProfile,
       ];
     });
-    const activeProfileId = profiles.some((profile) => profile.id === parsed.activeProfileId)
-      ? (parsed.activeProfileId ?? null)
-      : null;
-    return { profiles, activeProfileId };
+    return { profiles, activeProfileId: knownActiveId(profiles, parsed.activeProfileId) };
   } catch {
     return { profiles: [], activeProfileId: null };
   }
@@ -87,7 +95,7 @@ function readInitial(): PersistedProfiles {
       const id: unknown = JSON.parse(raw);
       return {
         profiles: shared.profiles,
-        activeProfileId: shared.profiles.find((profile) => profile.id === id)?.id ?? null,
+        activeProfileId: knownActiveId(shared.profiles, id),
       };
     }
   } catch {}
@@ -204,7 +212,7 @@ export function profileSendTargets(
     });
 }
 
-/** The active profile's projects, or null under "All projects". */
+/** The active profile's projects, or null under "All projects" and "Needs attention". */
 export function activeProfileProjectKeys(state: PersistedProfiles): readonly string[] | null {
   return (
     state.profiles.find((profile) => profile.id === state.activeProfileId)?.projectKeys ?? null

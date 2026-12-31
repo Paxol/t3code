@@ -52,7 +52,11 @@ import {
   THREAD_LIST_SETTLED_INITIAL_COUNT,
   THREAD_LIST_SETTLED_PAGE_COUNT,
 } from "@t3tools/client-runtime/state/thread-list";
-import { activeSortKeys, sortSettledThreads } from "@t3tools/client-runtime/state/thread-sort";
+import {
+  activeSortKeys,
+  sortSettledThreads,
+  sortThreadsByActivity,
+} from "@t3tools/client-runtime/state/thread-sort";
 import {
   pinnedThreadsByGroup,
   threadGroupDestinations,
@@ -283,11 +287,13 @@ import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import {
   type ProfileBadge,
+  resolveAttentionThreads,
   resolveProfileBadges,
   SidebarProfileBar,
 } from "./sidebar/SidebarProfileBar";
 import {
   activeProfileProjectKeys,
+  ATTENTION_VIEW_ID,
   profileSendTargets,
   useSidebarProfilesStore,
 } from "../sidebarProfilesStore";
@@ -472,6 +478,25 @@ interface SidebarThreadPartitionInput {
 const EMPTY_ORDER_KEYS: ReadonlyMap<string, string | null> = new Map();
 const EMPTY_REORDERABLE_KEYS: ReadonlySet<string> = new Set();
 
+/** One flat list, newest activity first. */
+function attentionPartition(
+  partition: ReturnType<typeof partitionSidebarThreads>,
+  attentionKeys: ReadonlySet<string>,
+): ReturnType<typeof partitionSidebarThreads> {
+  return {
+    ...partition,
+    pinnedThreads: EMPTY_THREADS,
+    activeThreads: sortThreadsByActivity(
+      [...partition.pinnedThreads, ...partition.activeThreads, ...partition.workingThreads].filter(
+        (thread) => attentionKeys.has(threadShellKey(thread)),
+      ),
+    ),
+    workingThreads: EMPTY_THREADS,
+    snoozedThreads: EMPTY_THREADS,
+    settledThreads: EMPTY_THREADS,
+  };
+}
+
 function deriveSidebarReorderKeys(input: {
   readonly enabled: boolean;
   readonly threads: readonly EnvironmentThreadShell[];
@@ -559,6 +584,8 @@ function useSidebarThreads(input: {
   readonly folderGroups: readonly SidebarProjectSnapshot[] | null;
   // Keeps folders with no active threads, so a project the user filtered to or pinned can start one.
   readonly keepEmptyFolders: (group: SidebarProjectSnapshot) => boolean;
+  // Set while the sidebar lists only the threads that need attention, in place of its sections.
+  readonly attentionKeys: ReadonlySet<string> | null;
 }) {
   const {
     projectScopeKey,
@@ -572,6 +599,7 @@ function useSidebarThreads(input: {
     departingThreadKey,
     folderGroups,
     keepEmptyFolders: keepEmpty,
+    attentionKeys,
   } = input;
   const shelfRouteThreadKey = routeRowThreadKey === departingThreadKey ? null : routeRowThreadKey;
   // Folders already separate the work, so boring mode has no Working shelf.
@@ -614,7 +642,7 @@ function useSidebarThreads(input: {
       ? settledTail.count
       : THREAD_LIST_SETTLED_INITIAL_COUNT;
 
-  const partition = partitionSidebarThreads({
+  const sectionedPartition = partitionSidebarThreads({
     threads,
     scopedProjectKeys,
     delegatedUnderParent,
@@ -625,6 +653,10 @@ function useSidebarThreads(input: {
     sortActiveBySend: folderGroups !== null,
     clockKey: `${snoozeWakeClock}:${inboxReturnsVersion}`,
   });
+  const partition =
+    attentionKeys === null
+      ? sectionedPartition
+      : attentionPartition(sectionedPartition, attentionKeys);
 
   const { pinnedThreads, activeThreads, workingThreads, snoozedThreads, settledThreads } =
     partition;
@@ -634,7 +666,7 @@ function useSidebarThreads(input: {
       environmentIds: [...serverConfigs.keys()],
       scopedProjectKeys,
     }),
-    expanded: settledShelfExpanded,
+    expanded: settledShelfExpanded && attentionKeys === null,
     visibleCount: settledVisibleCount,
   });
   const shelves = deriveThreadListShelves({
@@ -648,7 +680,8 @@ function useSidebarThreads(input: {
     parkedRouteThreadKey: shelfRouteThreadKey,
     settledLimit: settledVisibleCount,
     isListedSettled: olderSettledShelf.isListed,
-    unloadedSettledCount: olderSettledShelf.unloadedCount(partition.visibleThreads),
+    unloadedSettledCount:
+      attentionKeys === null ? olderSettledShelf.unloadedCount(partition.visibleThreads) : 0,
   });
   const olderSettledFailed = useOlderSettledShelfGrowth(
     olderSettledShelf,
@@ -662,7 +695,7 @@ function useSidebarThreads(input: {
     visibleWorkingThreads,
   } = shelves;
   const projectFolders =
-    folderGroups === null
+    folderGroups === null || attentionKeys !== null
       ? null
       : groupSidebarThreadsByProject(folderGroups, activeThreads, keepEmpty).map((folder) => {
           const collapsed = !resolveProjectExpanded(
@@ -1152,6 +1185,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const activeProfile = useSidebarProfilesStore(
     (store) => store.profiles.find((profile) => profile.id === store.activeProfileId) ?? null,
   );
+  const attentionViewActive = useSidebarProfilesStore(
+    (store) => store.activeProfileId === ATTENTION_VIEW_ID,
+  );
   const sidebarProfiles = useSidebarProfilesStore((store) => store.profiles);
   const threadLastVisitedAtById = useUiStateStore((store) => store.threadLastVisitedAtById);
   const setPersistedProjectScopeKeys = useUiStateStore((store) => store.setSidebarProjectScopeKeys);
@@ -1266,6 +1302,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const isSearchingThreads = threadSearchQuery.trim().length > 0;
   const showRecentSearches = searchFocused && !isSearchingThreads && recentSearches.length > 0;
   const showThreadList = !isSearchingThreads && !showRecentSearches;
+  // Search still covers every thread.
+  const attentionOnly = attentionViewActive && showThreadList;
   const allThreads = useQuietThreadShells(isSearchingThreads);
   const threads =
     excludedEnvironmentIds.size === 0
@@ -1280,6 +1318,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ? asLaunchingThread(thread)
             : thread,
         );
+  const lastVisitedAtOf = (thread: EnvironmentThreadShell) =>
+    resolveThreadLastVisitedAt(
+      thread.lastVisitedAt,
+      threadLastVisitedAtById[threadShellKey(thread)],
+    );
+  const attentionThreads = resolveAttentionThreads({
+    threads: listedThreads,
+    delegatedUnderParent,
+    lastVisitedAt: lastVisitedAtOf,
+  });
   const routeRowThreadKey =
     routeThreadRef === null
       ? null
@@ -1405,6 +1453,22 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const departRouteThread = (threadKey: string) => setDepartingThreadKey(threadKey);
   const stayOnRouteThread = (threadKey: string) =>
     setDepartingThreadKey((current) => (current === threadKey ? null : current));
+  // Opening a thread reads it. Its row holds until another thread opens, so the list does not
+  // move under the click.
+  const attentionKeys = attentionOnly ? new Set(attentionThreads.map(threadShellKey)) : null;
+  const [heldAttentionKey, setHeldAttentionKey] = useState<string | null>(null);
+  const nextHeldAttentionKey =
+    routeRowThreadKey !== null &&
+    routeRowThreadKey !== departingThreadKey &&
+    attentionKeys !== null &&
+    (attentionKeys.has(routeRowThreadKey) || heldAttentionKey === routeRowThreadKey)
+      ? routeRowThreadKey
+      : null;
+  if (nextHeldAttentionKey !== heldAttentionKey) setHeldAttentionKey(nextHeldAttentionKey);
+  const listedAttentionKeys =
+    attentionKeys === null || nextHeldAttentionKey === null
+      ? attentionKeys
+      : new Set([...attentionKeys, nextHeldAttentionKey]);
   const showProjectEnvironments = projectGroupsSpanEnvironments(projectGroups);
   const rowLayout = resolveSidebarRowLayout(storedRowLayout);
   const scopedProjectRefs = scopedProjectGroups.flatMap((project) => project.memberProjectRefs);
@@ -1608,14 +1672,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     // A profile lists only projects with threads to show, like "All projects" does.
     keepEmptyFolders: (group) =>
       filteredProjectGroups.length > 0 || (group.pinned && !group.archived),
+    attentionKeys: listedAttentionKeys,
   });
+  // Folders and the attention list own their order, so nothing sorts in the list.
+  const hasFixedOrder = projectFolders !== null || attentionOnly;
 
   const setThreadGroups = useSetThreadGroups();
   const { outlines, groupOutlines, groupOutlinesByGroup, toggleGroup, orderedThreadKeys } =
     useSidebarOutlines({
       sections: [
         ["pinned", pinnedThreads],
-        ["active", projectFolders === null ? activeThreads : []],
+        ["active", hasFixedOrder ? [] : activeThreads],
         ["working", workingShelfExpanded ? visibleWorkingThreads : []],
         ["snoozed", snoozedShelfExpanded ? visibleSnoozedThreads : []],
         ["settled", settledShelfExpanded ? renderedSettledThreads : []],
@@ -1760,12 +1827,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const settledThreadKeysRef = useRef(settledThreadKeys);
   const snoozedThreadKeysRef = useRef(snoozedThreadKeys);
 
-  const { draftIds, routeDraftComposer } = useSidebarDrafts(
+  const { draftIds: scopedDraftIds, routeDraftComposer } = useSidebarDrafts(
     scopedProjectKeys,
     routeDraftIdForRows,
     draftTerminalLabels,
     excludedEnvironmentIds,
   );
+  const draftIds = attentionOnly
+    ? scopedDraftIds.filter((id) => id === routeDraftIdForRows)
+    : scopedDraftIds;
   // Draft rows sit above the threads, so jumps and traversal reach them first.
   // Search hides them, so they drop out while it is open.
   const listedDraftIds = showThreadList ? draftIds : EMPTY_DRAFT_IDS;
@@ -2172,12 +2242,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     };
   };
 
-  // Folder rows drag out to the composer or onto another project's folder. Folders own their
-  // order, so nothing sorts in the list.
+  // Folder rows drag out to the composer or onto another project's folder.
   const isContextDrag =
-    projectFolders !== null ||
-    dragState?.contextDrag === true ||
-    dragState?.activeSection === "working";
+    hasFixedOrder || dragState?.contextDrag === true || dragState?.activeSection === "working";
   const dragTargetSection = isContextDrag ? null : (dragState?.targetSection ?? null);
   const finishThreadDrag = (started: boolean) => {
     dragSensorRef.current = null;
@@ -2485,7 +2552,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       16;
     // dnd-kit compensates for the headers above the lifted row once, on pickup.
     dragScrollRef.current =
-      viewport && projectFolders === null && activeSection !== "working" && !draggedGroup
+      viewport && !hasFixedOrder && activeSection !== "working" && !draggedGroup
         ? {
             viewport,
             top: viewport.scrollTop,
@@ -2586,15 +2653,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const showEmptyState = useComposerDraftStore(
     (store) =>
       canShowEmptyState &&
-      !Object.entries(store.draftThreadsByThreadKey).some(
-        ([draftKey, session]) =>
-          session.promotedTo == null &&
-          !excludedEnvironmentIds.has(session.environmentId) &&
-          (scopedProjectKeys === null ||
-            scopedProjectKeys.has(`${session.environmentId}:${session.projectId}`)) &&
-          (draftTerminalLabel(session, draftTerminalLabels) !== null ||
-            composerDraftHasUserContent(store.draftsByThreadKey[draftKey])),
-      ),
+      (attentionOnly ||
+        !Object.entries(store.draftThreadsByThreadKey).some(
+          ([draftKey, session]) =>
+            session.promotedTo == null &&
+            !excludedEnvironmentIds.has(session.environmentId) &&
+            (scopedProjectKeys === null ||
+              scopedProjectKeys.has(`${session.environmentId}:${session.projectId}`)) &&
+            (draftTerminalLabel(session, draftTerminalLabels) !== null ||
+              composerDraftHasUserContent(store.draftsByThreadKey[draftKey])),
+        )),
   );
   const sidebarListItemsFresh = ((): readonly SidebarListItem[] => {
     const rowsOf = (
@@ -2628,6 +2696,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           },
         ];
       });
+    if (attentionOnly) return rowsOf(activeThreads, "active");
     // Boring mode keeps a pinned open project or one the user filtered to, so it can start a thread.
     if (
       !hasProjectFolders &&
@@ -2857,7 +2926,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           activationY: dragActivationY ?? null,
         });
   const handleThreadDragEnd = (event: DragEndEvent) => {
-    if (projectFolders !== null) return;
+    if (hasFixedOrder) return;
     // dnd-kit publishes `over` in an effect, one commit behind the measured collisions.
     const overId = event.collisions?.[0]?.id ?? event.over?.id;
     const planned = overId === undefined ? null : planDrop(String(event.active.id), String(overId));
@@ -4023,7 +4092,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           {/* A scope can hide every active thread; say so even when its project still has settled ones. */}
           {showEmptyState ? (
             <div className="flex flex-col items-center gap-2 px-2 py-6 text-center text-xs text-muted-foreground/60">
-              {shownProfile?.projectKeys.length === 0 && projects.length > 0 ? (
+              {attentionOnly && projects.length > 0 ? (
+                <T>No threads need your attention</T>
+              ) : shownProfile?.projectKeys.length === 0 && projects.length > 0 ? (
                 <>
                   <span>{gt`No projects in ${{ profile: shownProfile.name }} yet`}</span>
                   <span>
@@ -4598,13 +4669,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   threads,
                   // Subagent threads report through their parent row.
                   isListed: (thread) => !delegatedUnderParent.has(threadShellKey(thread)),
-                  lastVisitedAt: (thread) =>
-                    resolveThreadLastVisitedAt(
-                      thread.lastVisitedAt,
-                      threadLastVisitedAtById[threadShellKey(thread)],
-                    ),
+                  lastVisitedAt: lastVisitedAtOf,
                 })
           }
+          attentionBadge={resolveProfileBadges({
+            profiles: [],
+            projectGroups: [],
+            threads: attentionThreads,
+            isListed: () => true,
+            lastVisitedAt: lastVisitedAtOf,
+          }).get(null)}
           projectFilterKeys={projectFilterKeys}
           onClearProjectFilter={() => setProjectFilterKeys([])}
           onActiveProfileEdited={resetListView}
