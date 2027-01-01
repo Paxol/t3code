@@ -26,6 +26,7 @@ export type ThreadActionMenuId =
   | "rename"
   | "regenerate-title"
   | "mark-unread"
+  | AttentionMenuId
   | "organize"
   | SendToProfileMenuId
   | "hand-off"
@@ -39,6 +40,9 @@ export type ThreadActionMenuId =
   | "copy-thread-id"
   | "archive"
   | "delete";
+
+/** Puts the thread in the sidebar's "Needs attention" view, or takes it out. */
+export type AttentionMenuId = "send-to-attention" | "remove-from-attention";
 
 /** `group` opens the dialog. `group:<id>` joins that group. `groups` is the submenu itself. */
 export type GroupMenuId = "groups" | "group" | `group:${string}` | "ungroup";
@@ -159,6 +163,8 @@ export interface ThreadActionMenuState {
   readonly isRunning: boolean;
   /** The server marks unread against the latest run's completion, so in-flight runs cannot be. */
   readonly hasCompletedRun: boolean;
+  /** The user already sent the thread to "Needs attention". Absent where that view never lists it. */
+  readonly sentToAttention?: boolean | undefined;
   readonly supports: {
     readonly settlement: boolean;
     readonly autoSettleOptOut: boolean;
@@ -329,6 +335,22 @@ function snoozeChildren(
   ];
 }
 
+function attentionMenuItems(
+  sent: boolean | undefined,
+  resolve: MessageResolver,
+): ReadonlyArray<ContextMenuItem<AttentionMenuId>> {
+  if (sent === undefined) return [];
+  return [
+    sent
+      ? {
+          id: "remove-from-attention",
+          label: resolve(msg("Remove from Needs attention")),
+          icon: "bell-off",
+        }
+      : { id: "send-to-attention", label: resolve(msg("Send to Needs attention")), icon: "bell" },
+  ];
+}
+
 /** Thread identifiers first, then workspace details. */
 function copyChildren(
   branch: string | null,
@@ -454,6 +476,7 @@ export function buildSidebarThreadMenuItems(
     ...(state.hasCompletedRun && !state.isRunning
       ? [{ id: "mark-unread" as const, label: resolve(msg("Mark unread")) }]
       : []),
+    ...attentionMenuItems(state.sentToAttention, resolve).map(({ icon: _icon, ...item }) => item),
   ];
   const organize: ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> = [
     ...(state.grouped !== undefined
@@ -665,6 +688,7 @@ export function buildThreadActionMenuItems(
     ...(state.hasCompletedRun && !state.isRunning
       ? [{ id: "mark-unread" as const, label: resolve(msg("Mark unread")), icon: "mail-open" }]
       : []),
+    ...attentionMenuItems(state.sentToAttention, resolve),
     ...(state.canShareWithGuest
       ? [{ id: "share-guest" as const, label: resolve(msg("Share with guest")), icon: "user-plus" }]
       : []),

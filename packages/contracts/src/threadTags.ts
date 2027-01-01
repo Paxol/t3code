@@ -12,6 +12,9 @@ export const ThreadTag = TrimmedNonEmptyString.check(
 );
 export type ThreadTag = typeof ThreadTag.Type;
 
+/** On a thread the user sent to the sidebar's "Needs attention" view. It stays until they remove it. */
+export const NEEDS_ATTENTION_TAG: ThreadTag = "needs-attention";
+
 /** Tags read back from storage or a peer. Lenient so a later tag rule never fails a whole thread. */
 export const StoredThreadTags = Schema.Array(Schema.String).pipe(
   Schema.catchDecoding(() => Effect.succeedSome([])),

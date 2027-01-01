@@ -1,4 +1,5 @@
 import { ProjectId, type EnvironmentId, type ThreadId } from "@t3tools/contracts/baseSchemas";
+import { NEEDS_ATTENTION_TAG } from "@t3tools/contracts/threadTags";
 import {
   foldSearchQuery,
   isMessageWordMatch,
@@ -150,6 +151,29 @@ export function filterVisibleThreadListThreads<T extends VisibleThreadListThread
         threadEntityKey({ environmentId: thread.environmentId, threadId: thread.id }),
       ),
   );
+}
+
+/** The user sent this thread to "Needs attention". Settling it deals with it. */
+export function isSentToAttention(
+  thread: Pick<EnvironmentThreadShell, "settledOverride" | "source">,
+): boolean {
+  return (
+    thread.settledOverride !== "settled" &&
+    thread.source.tags?.includes(NEEDS_ATTENTION_TAG) === true
+  );
+}
+
+/**
+ * Whether the thread menu offers to take the thread out of "Needs attention" (true) or to send it
+ * there (false). Undefined for a thread shown under its parent, which that view never lists.
+ */
+export function threadAttentionChoice(
+  thread: EnvironmentThreadShell,
+  options: { readonly now: string; readonly delegatedUnderParent: ReadonlySet<string> },
+): boolean | undefined {
+  const ref = scopeThreadRef(thread.environmentId, thread.id);
+  if (isShownUnderParent(ref, thread.lineage, options.delegatedUnderParent)) return undefined;
+  return isSentToAttention(thread) && !effectiveSnoozed(thread, { now: options.now });
 }
 
 export function resolveThreadListSection(input: {

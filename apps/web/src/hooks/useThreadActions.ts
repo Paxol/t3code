@@ -11,7 +11,12 @@ import {
   scopedThreadKey,
 } from "@t3tools/client-runtime/environment";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { canSnooze, threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
+import {
+  canSnooze,
+  effectiveSnoozed,
+  threadWokeAt,
+} from "@t3tools/client-runtime/state/thread-settled";
+import { NEEDS_ATTENTION_TAG } from "@t3tools/contracts/threadTags";
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import {
   AuthOrchestrationOperateScope,
@@ -408,6 +413,9 @@ export function useThreadActions() {
     { reportFailure: false },
     threadTriagePermitted,
   );
+  const setThreadTagMutation = useOrchestrationCommand(threadEnvironment.setTag, {
+    reportFailure: false,
+  });
   const markThreadUnread = useMarkThreadUnread();
   const createProjectFromThread = useAtomCommand(projectEnvironment.createFromThread, {
     reportFailure: false,
@@ -947,6 +955,22 @@ export function useThreadActions() {
     });
   };
 
+  /**
+   * Sends the thread to the sidebar's "Needs attention" view, or takes it out. That view leaves out
+   * settled and snoozed threads, so sending one also brings it back.
+   */
+  const setThreadNeedsAttention = async (target: ScopedThreadRef, needsAttention: boolean) => {
+    const result = await setThreadTagMutation({
+      environmentId: target.environmentId,
+      input: { threadId: target.threadId, tag: NEEDS_ATTENTION_TAG, tagged: needsAttention },
+    });
+    const thread = readThreadShell(target);
+    if (result._tag === "Failure" || !needsAttention || thread === null) return result;
+    if (thread.settledOverride === "settled") return unsettleThread(target);
+    if (effectiveSnoozed(thread, { now: new Date().toISOString() })) return unsnoozeThread(target);
+    return result;
+  };
+
   const setThreadAutoSettle = async (target: ScopedThreadRef, enabled: boolean) => {
     if (!readEnvironmentSupportsAutoSettleOptOut(target.environmentId)) {
       return AsyncResult.failure(
@@ -1310,6 +1334,7 @@ export function useThreadActions() {
     reorderActiveThread,
     markThreadUnread,
     setThreadAutoSettle,
+    setThreadNeedsAttention,
     turnThreadIntoProject: (target: ScopedThreadRef) =>
       createProjectFromThread({
         environmentId: target.environmentId,
