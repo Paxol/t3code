@@ -1,5 +1,8 @@
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
-import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
+import {
+  filterVisibleThreadListThreads,
+  isSentToAttention,
+} from "@t3tools/client-runtime/state/thread-list";
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
@@ -136,18 +139,23 @@ const BADGE_KIND_BY_LABEL = new Map<string, BadgeKind>([
 ]);
 const BADGE_RANK: Record<BadgeKind, number> = { attention: 4, failed: 3, done: 2, working: 1 };
 
+const SENT_TO_ATTENTION_DOT = { dotClass: "bg-amber-500 dark:bg-amber-300/90", pulse: false };
+
 function resolveThreadBadge(
   thread: EnvironmentThreadShell,
   lastVisitedAt: string | null | undefined,
 ) {
   const pill = resolveThreadStatusPill({ thread: { ...thread, lastVisitedAt } });
   const kind = pill ? BADGE_KIND_BY_LABEL.get(pill.label) : undefined;
+  if ((kind === undefined || kind === "working") && isSentToAttention(thread)) {
+    return { pill: SENT_TO_ATTENTION_DOT, kind: "attention" as const };
+  }
   return pill && kind ? { pill, kind } : null;
 }
 
 /**
- * The threads waiting on the user in any project: a request, a failure, or a finished run they
- * have not opened. Settled and snoozed threads are already dealt with.
+ * The threads waiting on the user in any project: a request, a failure, a finished run they have
+ * not opened, or one they sent here themselves. Settled and snoozed threads are already dealt with.
  */
 export function resolveAttentionThreads(input: {
   readonly threads: readonly EnvironmentThreadShell[];

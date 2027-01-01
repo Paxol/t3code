@@ -14,6 +14,7 @@ import {
   settlePromise,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
+import { threadAttentionChoice } from "@t3tools/client-runtime/state/thread-list";
 import { canSnooze, effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { ThreadId } from "@t3tools/contracts/baseSchemas";
@@ -45,6 +46,7 @@ import { threadEnvironment } from "../state/threads";
 import { threadTriagePermitted, useOrchestrationCommand } from "../state/use-orchestration-command";
 import { readEnvironmentScope } from "../state/session";
 import {
+  readDelegatedUnderParent,
   readEnvironmentServerConfigLoaded,
   readEnvironmentSupportsAutoSettleOptOut,
   readProjects,
@@ -115,6 +117,7 @@ export function useThreadActionMenu(input: {
     archiveThread,
     deleteThread,
     markThreadUnread,
+    setThreadNeedsAttention,
     turnThreadIntoProject,
   } = useThreadActions();
   const setThreadGroups = useSetThreadGroups();
@@ -179,6 +182,10 @@ export function useThreadActionMenu(input: {
         isRegeneratingTitle,
         isRunning: !threadRuntimeCanArchive(thread.runtime),
         hasCompletedRun: canMarkLatestRunUnread(thread.latestRun, thread.source),
+        sentToAttention: threadAttentionChoice(thread, {
+          now: now.toISOString(),
+          delegatedUnderParent: readDelegatedUnderParent(),
+        }),
         supports,
         snoozePresets,
         canShareWithGuest,
@@ -343,6 +350,12 @@ export function useThreadActionMenu(input: {
         }
         case "mark-unread":
           markThreadUnread(threadRef);
+          return;
+        case "send-to-attention":
+        case "remove-from-attention":
+          await reportFailure(m(msg("Failed to update Needs attention")), () =>
+            setThreadNeedsAttention(threadRef, action === "send-to-attention"),
+          );
           return;
         case "move-workspace":
           openThreadWorkspaceDialog(threadRef, "project");

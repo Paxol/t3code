@@ -48,7 +48,9 @@ import {
   PROJECT_FOLDER_PREVIEW_COUNT,
   resolveOlderSettledScopes,
   canLeadThreadList,
+  isSentToAttention,
   searchThreadList,
+  threadAttentionChoice,
   THREAD_LIST_SETTLED_INITIAL_COUNT,
   THREAD_LIST_SETTLED_PAGE_COUNT,
 } from "@t3tools/client-runtime/state/thread-list";
@@ -1101,6 +1103,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     reorderPinnedThread,
     reorderActiveThread,
     markThreadUnread,
+    setThreadNeedsAttention,
     archiveThread,
     deleteThread,
   } = useThreadActions();
@@ -1454,17 +1457,25 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const stayOnRouteThread = (threadKey: string) =>
     setDepartingThreadKey((current) => (current === threadKey ? null : current));
   // Opening a thread reads it. Its row holds until another thread opens, so the list does not
-  // move under the click.
+  // move under the click. A thread the user takes out of the view leaves at once.
   const attentionKeys = attentionOnly ? new Set(attentionThreads.map(threadShellKey)) : null;
   const [heldAttentionKey, setHeldAttentionKey] = useState<string | null>(null);
+  const [heldWasSent, setHeldWasSent] = useState(false);
   const nextHeldAttentionKey =
     routeRowThreadKey !== null &&
     routeRowThreadKey !== departingThreadKey &&
     attentionKeys !== null &&
-    (attentionKeys.has(routeRowThreadKey) || heldAttentionKey === routeRowThreadKey)
+    (attentionKeys.has(routeRowThreadKey) ||
+      (heldAttentionKey === routeRowThreadKey && !heldWasSent))
       ? routeRowThreadKey
       : null;
+  const nextHeldWasSent =
+    nextHeldAttentionKey !== null &&
+    attentionThreads.some(
+      (thread) => threadShellKey(thread) === nextHeldAttentionKey && isSentToAttention(thread),
+    );
   if (nextHeldAttentionKey !== heldAttentionKey) setHeldAttentionKey(nextHeldAttentionKey);
+  if (nextHeldWasSent !== heldWasSent) setHeldWasSent(nextHeldWasSent);
   const listedAttentionKeys =
     attentionKeys === null || nextHeldAttentionKey === null
       ? attentionKeys
@@ -3599,6 +3610,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 isRegeneratingTitle,
                 isRunning: !threadRuntimeCanArchive(thread.runtime),
                 hasCompletedRun: canMarkLatestRunUnread(thread.latestRun, thread.source),
+                sentToAttention: threadAttentionChoice(thread, {
+                  now: new Date().toISOString(),
+                  delegatedUnderParent,
+                }),
                 canShareWithGuest: appAtomRegistry.get(
                   canShareWithGuestAtom(threadRef.environmentId),
                 ),
@@ -3732,6 +3747,24 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           case "mark-unread":
             markThreadUnread(threadRef);
             return;
+          case "send-to-attention":
+          case "remove-from-attention": {
+            const result = await setThreadNeedsAttention(
+              threadRef,
+              clicked.value === "send-to-attention",
+            );
+            if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+              const error = squashAtomCommandFailure(result);
+              toastManager.add(
+                stackedThreadToast({
+                  type: "error",
+                  title: gt`Failed to update Needs attention`,
+                  description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
+                }),
+              );
+            }
+            return;
+          }
           case "copy-path":
             if (!threadWorkspacePath) {
               toastManager.add(

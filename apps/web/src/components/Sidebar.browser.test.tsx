@@ -1,3 +1,4 @@
+import { NEEDS_ATTENTION_TAG } from "@t3tools/contracts/threadTags";
 import appCss from "../index.css?inline";
 import {
   createMemoryHistory,
@@ -408,7 +409,10 @@ it.each([{ boring: false }, { boring: true }])(
         settledAt: "2026-01-06T00:00:00.000Z",
       }),
     ];
-    vi.mocked(useQuietThreadShells).mockReturnValue(threads);
+    // Needs nothing by itself: the user sent it here.
+    const sent = ran(web, 5, "2026-01-01T12:00:00.000Z", { lastVisitedAt: seen });
+    const sentRow = { ...sent, source: { ...sent.source, tags: [NEEDS_ATTENTION_TAG] } };
+    vi.mocked(useQuietThreadShells).mockReturnValue([...threads, sentRow]);
     vi.mocked(useThreadRouteTarget).mockReturnValue(null);
     stack.defer(() => vi.mocked(useProjects).mockRestore());
     stack.defer(() => vi.mocked(useQuietThreadShells).mockRestore());
@@ -428,9 +432,10 @@ it.each([{ boring: false }, { boring: true }])(
       );
 
     await userEvent.click(screen.getByRole("button", { name: "Needs attention", exact: true }));
-    await expect.poll(listed).toEqual(["local:thread-1", "local:thread-2", "local:thread-0"]);
+    await expect
+      .poll(listed)
+      .toEqual(["local:thread-1", "local:thread-2", "local:thread-0", "local:thread-5"]);
     await expect.element(screen.getByTestId("sidebar-project-folder")).not.toBeInTheDocument();
-
     const open = async (thread: EnvironmentThreadShell) => {
       vi.mocked(useThreadRouteTarget).mockReturnValue({
         kind: "server",
@@ -438,6 +443,11 @@ it.each([{ boring: false }, { boring: true }])(
       });
       await screen.rerender(sidebar());
     };
+    // A thread the user takes out leaves at once, even while it is open.
+    await open(sentRow);
+    vi.mocked(useQuietThreadShells).mockReturnValue([...threads, sent]);
+    await screen.rerender(sidebar());
+    await expect.poll(listed).toEqual(["local:thread-1", "local:thread-2", "local:thread-0"]);
     // Reading a thread keeps its row until another one opens.
     await open(threads[2]!);
     vi.mocked(useQuietThreadShells).mockReturnValue(
