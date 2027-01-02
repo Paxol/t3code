@@ -11913,6 +11913,8 @@
   "ec7b0cdfbad3781b": "Pesquisas recentes",
   "864ca44018ff0359": "Limpar histórico de pesquisa",
   "fb3e47fd490abb12": "Limpar pesquisa de threads",
+  "d672611e3478f668": "Recolher todos os projetos",
+  "9b8183f317a387f9": "Expandir todos os projetos",
   "dc86c8aff6df73a3": ["Nova thread no projeto atual: Shift+clique (", ["shortcut"], ")"],
   "632c589328065f7f": "Nova thread no projeto atual: Shift+clique",
   "0470729a34dd357e": ["Usando ", ["usage"], " enquanto esta máquina está com pouca memória. Pará-lo ajuda os demais."],

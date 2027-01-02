@@ -10,6 +10,8 @@ import {
   canLeadThreadList,
   buildThreadListRowItems,
   getThreadListOrderedSection,
+  applyProjectFolderCollapseAction,
+  projectFolderCollapseAction,
   resolveOlderSettledScopes,
   THREAD_LIST_SETTLED_INITIAL_COUNT,
   THREAD_LIST_SETTLED_PAGE_COUNT,
@@ -1233,24 +1235,75 @@ function ChatsContent() {
   }, [visibleKeys]);
 
   const hasVisibleThreads = visibleThreads.length > 0;
-  const { rowChips, rowChipsKey } = useMemo(() => {
-    const groups: ReadonlyArray<FilterGroup | ChipButton> = hasVisibleThreads
-      ? [
-          ...listChips,
-          {
-            id: "select-threads",
-            label: m(msg({ context: "verb, enters multi-select mode for threads" })`Select`),
-            icon: "checkmark.circle",
-            active: selectionMode,
-            onPress: selectionMode ? cancelSelection : () => startMultiSelect(),
+  const listedFoldersRef = useRef(layout.projectFolders);
+  useLayoutEffect(() => {
+    listedFoldersRef.current = layout.projectFolders;
+  }, [layout.projectFolders]);
+  // The chips row keeps its first handler until its key changes, so read the folders on press.
+  const toggleAllProjectFolders = useCallback(() => {
+    const folders = listedFoldersRef.current ?? [];
+    const action = projectFolderCollapseAction(folders);
+    if (action === null) return;
+    void savePreferences({
+      threadListCollapsedProjectFolders: applyProjectFolderCollapseAction(
+        readPreferences().threadListCollapsedProjectFolders,
+        folders.map((folder) => folder.key),
+        action,
+      ),
+    });
+  }, []);
+  const folderCollapseAction = projectFolderCollapseAction(layout.projectFolders);
+  const folderCollapseLabel = useMemo(
+    () =>
+      folderCollapseAction === null
+        ? null
+        : {
+            id: "project-folder-collapse",
+            label:
+              folderCollapseAction === "collapse"
+                ? m(msg("Collapse all projects"))
+                : m(msg("Expand all projects")),
+            icon:
+              folderCollapseAction === "collapse"
+                ? "arrow.down.right.and.arrow.up.left"
+                : "arrow.up.left.and.arrow.down.right",
           },
-        ]
-      : listChips;
+    [folderCollapseAction, m],
+  );
+  const { rowChips, rowChipsKey } = useMemo(() => {
+    const groups: ReadonlyArray<FilterGroup | ChipButton> = [
+      ...listChips,
+      ...(folderCollapseLabel === null
+        ? []
+        : [{ ...folderCollapseLabel, onPress: toggleAllProjectFolders }]),
+      ...(hasVisibleThreads
+        ? [
+            {
+              id: "select-threads",
+              label: m(msg({ context: "verb, enters multi-select mode for threads" })`Select`),
+              icon: "checkmark.circle",
+              active: selectionMode,
+              onPress: selectionMode ? cancelSelection : () => startMultiSelect(),
+            },
+          ]
+        : []),
+    ];
     return {
       rowChips: groups,
-      rowChipsKey: `${chipsKey}:select=${hasVisibleThreads ? (selectionMode ? "on" : "off") : "none"}`,
+      rowChipsKey: `${chipsKey}:folders=${folderCollapseAction ?? "none"}:select=${hasVisibleThreads ? (selectionMode ? "on" : "off") : "none"}`,
     };
-  }, [listChips, chipsKey, hasVisibleThreads, m, selectionMode, cancelSelection, startMultiSelect]);
+  }, [
+    listChips,
+    chipsKey,
+    folderCollapseAction,
+    folderCollapseLabel,
+    toggleAllProjectFolders,
+    hasVisibleThreads,
+    m,
+    selectionMode,
+    cancelSelection,
+    startMultiSelect,
+  ]);
 
   const projectIconFallbacksByKey = useMemo(
     () => homeProjectIconFallbacksByKey(projectScopes),
@@ -1878,17 +1931,33 @@ function ChatsContent() {
           field: searchField,
         }}
         {...(headerFilterGroups.length > 0 ? { filters: filterMenu(headerFilterGroups) } : {})}
-        {...(Platform.OS === "android" && hasVisibleThreads && !selectionMode
+        {...(Platform.OS === "android" &&
+        (hasVisibleThreads || folderCollapseLabel !== null) &&
+        !selectionMode
           ? {
               menu: {
                 title: m(msg("More actions")),
                 items: [
-                  {
-                    id: "select-threads",
-                    title: m(msg("Select threads")),
-                    icon: "checkmark.circle",
-                    onPress: () => startMultiSelect(),
-                  },
+                  ...(hasVisibleThreads
+                    ? [
+                        {
+                          id: "select-threads",
+                          title: m(msg("Select threads")),
+                          icon: "checkmark.circle",
+                          onPress: () => startMultiSelect(),
+                        },
+                      ]
+                    : []),
+                  ...(folderCollapseLabel === null
+                    ? []
+                    : [
+                        {
+                          id: folderCollapseLabel.id,
+                          title: folderCollapseLabel.label,
+                          icon: folderCollapseLabel.icon,
+                          onPress: toggleAllProjectFolders,
+                        },
+                      ]),
                 ],
               },
             }

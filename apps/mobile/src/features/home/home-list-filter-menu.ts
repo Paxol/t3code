@@ -1,4 +1,5 @@
 import { orderPinnedEnvironmentsFirst } from "@t3tools/client-runtime/state/presentation";
+import type { ProjectFolderCollapseAction } from "@t3tools/client-runtime/state/thread-list";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import * as Arr from "effect/Array";
@@ -45,6 +46,16 @@ export interface HomeListFilterMenuProject {
   readonly label: string;
 }
 
+export interface HomeListProjectFolderCollapse {
+  readonly action: ProjectFolderCollapseAction;
+  readonly onPress: () => void;
+}
+
+export const PROJECT_FOLDER_COLLAPSE_SYMBOLS = {
+  collapse: "arrow.down.right.and.arrow.up.left",
+  expand: "arrow.up.left.and.arrow.down.right",
+} as const;
+
 export function buildHomeListFilterMenuItems(
   props: {
     readonly environments: ReadonlyArray<HomeListFilterMenuEnvironment>;
@@ -54,6 +65,7 @@ export function buildHomeListFilterMenuItems(
     readonly onEnvironmentChange: (environmentId: EnvironmentId | null) => void;
     readonly onProjectChange: (projectKey: string | null) => void;
     readonly onSelectThreads?: () => void;
+    readonly projectFolderCollapse?: HomeListProjectFolderCollapse | undefined;
   },
   resolve: MessageResolver = mSource,
 ): AppBarMenuItem[] {
@@ -65,6 +77,19 @@ export function buildHomeListFilterMenuItems(
             title: resolve(msg("Select threads")),
             icon: "checkmark.circle",
             onPress: props.onSelectThreads,
+          },
+        ]
+      : []),
+    ...(props.projectFolderCollapse
+      ? [
+          {
+            id: "project-folder-collapse",
+            title:
+              props.projectFolderCollapse.action === "collapse"
+                ? resolve(msg("Collapse all projects"))
+                : resolve(msg("Expand all projects")),
+            icon: PROJECT_FOLDER_COLLAPSE_SYMBOLS[props.projectFolderCollapse.action],
+            onPress: props.projectFolderCollapse.onPress,
           },
         ]
       : []),
