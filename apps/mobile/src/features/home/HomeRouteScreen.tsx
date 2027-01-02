@@ -56,6 +56,7 @@ import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspace
 import { WorkspaceListEmptyDetail } from "../layout/workspace/WorkspaceListEmptyDetail";
 import { WorkspaceListHeader } from "../layout/workspace/WorkspaceListHeader";
 import { buildHomeListFilterMenuItems, homeListFilterEnvironments } from "./home-list-filter-menu";
+import { useThreadListShelfPreferences } from "../threads/use-thread-list-shelf-preferences";
 
 export function HomeRouteScreen() {
   const gt = useGT();
@@ -96,6 +97,8 @@ export function HomeRouteScreen() {
   const workspace = useWorkspaceTabControls();
   const [selection, setSelection] = useState<ThreadSelectionState>(IDLE_THREAD_SELECTION);
   const [hasSelectableThreads, setHasSelectableThreads] = useState(false);
+  const [listedFolderKeys, setListedFolderKeys] = useState<ReadonlyArray<string>>([]);
+  const { projectFolderCollapse } = useThreadListShelfPreferences();
   const setSearchQuery = (query: string) => {
     if (Platform.OS === "android") setPrimarySidebarSearchQuery(query);
     else if (workspace) workspace.dispatch({ type: "query", query, tab: "threads" });
@@ -231,6 +234,7 @@ export function HomeRouteScreen() {
               selectedProjectKey,
               onEnvironmentChange: setSelectedEnvironmentId,
               onProjectChange: setSelectedProjectKey,
+              projectFolderCollapse: projectFolderCollapse(listedFolderKeys),
               ...(hasSelectableThreads && !effectiveSelection.active
                 ? { onSelectThreads: () => setSelection(enterThreadSelection()) }
                 : {}),
@@ -289,6 +293,7 @@ export function HomeRouteScreen() {
         }}
         onSelectionChange={setSelection}
         onHasSelectableThreadsChange={setHasSelectableThreads}
+        onListedProjectFoldersChange={setListedFolderKeys}
         onStartNewTask={startNewTask}
         pendingTasks={pendingTasks}
         projectGroupingMode={listOptions.projectGroupingMode}

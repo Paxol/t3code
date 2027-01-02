@@ -495,6 +495,33 @@ export interface ThreadListProjectFolder {
   readonly canShowLess: boolean;
 }
 
+export type ProjectFolderCollapseAction = "collapse" | "expand";
+
+/**
+ * What the control for every listed folder does next. Null hides it: a lone folder's own
+ * heading already does the same.
+ */
+export function projectFolderCollapseAction(
+  folders: ReadonlyArray<Pick<ThreadListProjectFolder, "collapsed">> | null | undefined,
+): ProjectFolderCollapseAction | null {
+  if (folders == null || folders.length < 2) return null;
+  return folders.every((folder) => folder.collapsed) ? "expand" : "collapse";
+}
+
+/** The saved closed folders after the action. Folders the list does not show keep their state. */
+export function applyProjectFolderCollapseAction(
+  collapsedKeys: ReadonlyArray<string>,
+  listedKeys: ReadonlyArray<string>,
+  action: ProjectFolderCollapseAction,
+): string[] {
+  const next = new Set(collapsedKeys);
+  for (const key of listedKeys) {
+    if (action === "collapse") next.add(key);
+    else next.delete(key);
+  }
+  return [...next];
+}
+
 export function resolveProjectFolderDot(
   threads: ReadonlyArray<ThreadListRowStatusInput>,
 ): ProjectFolderDot | null {

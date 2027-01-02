@@ -1,5 +1,12 @@
+import type { ProjectFolderCollapseAction } from "@t3tools/client-runtime/state/thread-list";
 import { useGT } from "gt-react";
-import { SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
+import {
+  ChevronsDownUpIcon,
+  ChevronsUpDownIcon,
+  SearchIcon,
+  SquarePenIcon,
+  XIcon,
+} from "lucide-react";
 import {
   type ComponentProps,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -22,6 +29,9 @@ import {
 
 export interface SidebarThreadHeaderProps {
   hasProjects: boolean;
+  /** Null while the list shows no project folders to open or close together. */
+  folderCollapseAction: ProjectFolderCollapseAction | null;
+  onToggleAllFolders: () => void;
   projectScope: ReactNode;
   onNewThread: (event: ReactMouseEvent) => void;
   newThreadDisabled: boolean;
@@ -41,6 +51,8 @@ export interface SidebarThreadHeaderProps {
 
 export function SidebarThreadHeader({
   hasProjects,
+  folderCollapseAction,
+  onToggleAllFolders,
   projectScope,
   onNewThread,
   newThreadDisabled,
@@ -93,6 +105,20 @@ export function SidebarThreadHeader({
         ) : null}
       </div>
       <div className="flex shrink-0 items-center">
+        {folderCollapseAction ? (
+          <SidebarHeaderIconButton
+            label={
+              folderCollapseAction === "collapse"
+                ? gt`Collapse all projects`
+                : gt`Expand all projects`
+            }
+            // Search results replace the folders.
+            disabled={isSearching}
+            onClick={onToggleAllFolders}
+          >
+            {folderCollapseAction === "collapse" ? <ChevronsDownUpIcon /> : <ChevronsUpDownIcon />}
+          </SidebarHeaderIconButton>
+        ) : null}
         {hasProjects ? projectScope : null}
         <SidebarHeaderIconButton
           label={gt`New thread`}

@@ -1,6 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
 import { toggleThreadGroupCollapse } from "@t3tools/client-runtime/state/thread-groups";
-import type { ThreadListGroupHeading } from "@t3tools/client-runtime/state/thread-list";
+import {
+  applyProjectFolderCollapseAction,
+  projectFolderCollapseAction,
+  type ThreadListGroupHeading,
+} from "@t3tools/client-runtime/state/thread-list";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useMemo } from "react";
 
@@ -64,6 +68,26 @@ export function useThreadListShelfPreferences() {
       },
     });
   };
+  /** The control that closes or opens every listed folder; undefined while it has nothing to do. */
+  const projectFolderCollapse = (listedKeys: ReadonlyArray<string>) => {
+    const action = projectFolderCollapseAction(
+      listedKeys.map((key) => ({ collapsed: collapsedProjectFolderKeys.has(key) })),
+    );
+    if (!loaded || action === null) return undefined;
+    return {
+      action,
+      onPress: () =>
+        void savePreferences({
+          transform: (current) => ({
+            threadListCollapsedProjectFolders: applyProjectFolderCollapseAction(
+              current.threadListCollapsedProjectFolders ?? [],
+              listedKeys,
+              action,
+            ),
+          }),
+        }),
+    };
+  };
 
   const toggleThreadGroup = ({ section, group }: ThreadListGroupHeading) => {
     if (!loaded) return;
@@ -92,5 +116,6 @@ export function useThreadListShelfPreferences() {
     toggleSnoozedShelf,
     toggleWorkingShelf,
     toggleProjectFolder,
+    projectFolderCollapse,
   } as const;
 }

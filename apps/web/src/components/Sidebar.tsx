@@ -46,6 +46,7 @@ import {
   deriveThreadListShelves,
   partitionThreadList,
   PROJECT_FOLDER_PREVIEW_COUNT,
+  projectFolderCollapseAction,
   resolveOlderSettledScopes,
   canLeadThreadList,
   isSentToAttention,
@@ -723,6 +724,7 @@ function useSidebarThreads(input: {
             canShowLess: showAll && hidden.length > 0,
           };
         });
+  const folderCollapseAction = projectFolderCollapseAction(projectFolders);
   const orderedThreads = [
     ...pinnedThreads,
     ...(projectFolders === null
@@ -776,6 +778,14 @@ function useSidebarThreads(input: {
     toggleProjectFolder: (group: SidebarProjectSnapshot) => {
       const keys = sidebarFolderExpansionKeys(group);
       setProjectExpanded(keys, !resolveProjectExpanded(projectExpandedById, keys));
+    },
+    folderCollapseAction,
+    toggleAllProjectFolders: () => {
+      if (projectFolders === null || folderCollapseAction === null) return;
+      setProjectExpanded(
+        projectFolders.flatMap((folder) => sidebarFolderExpansionKeys(folder.group)),
+        folderCollapseAction === "expand",
+      );
     },
     toggleProjectFolderShowAll: (projectKey: string) =>
       setShowAllFolderKeys((current) => {
@@ -1655,6 +1665,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     toggleWorkingShelf,
     projectFolders,
     toggleProjectFolder,
+    folderCollapseAction,
+    toggleAllProjectFolders,
     toggleProjectFolderShowAll,
     renderedSettledThreads,
     visibleSnoozedThreads,
@@ -4013,6 +4025,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           >
             <SidebarThreadHeader
               hasProjects={projects.length > 0 || excludedIds.length > 0}
+              folderCollapseAction={folderCollapseAction}
+              onToggleAllFolders={toggleAllProjectFolders}
               projectScope={
                 <SidebarProjectScopeMenu
                   environments={environments}

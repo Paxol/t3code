@@ -12014,6 +12014,8 @@
   "ec7b0cdfbad3781b": "Recherches récentes",
   "864ca44018ff0359": "Effacer l'historique de recherche",
   "fb3e47fd490abb12": "Effacer la recherche de fils",
+  "d672611e3478f668": "Réduire tous les projets",
+  "9b8183f317a387f9": "Développer tous les projets",
   "dc86c8aff6df73a3": ["Nouveau fil dans le projet actuel : Shift+clic (", ["shortcut"], ")"],
   "632c589328065f7f": "Nouveau fil dans le projet actuel : Shift+clic",
   "0470729a34dd357e": ["Utilise ", ["usage"], " alors que cette machine manque de mémoire. Arrêter cet agent aide les autres."],

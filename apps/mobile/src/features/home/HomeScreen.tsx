@@ -154,6 +154,7 @@ interface HomeScreenProps {
     next: ThreadSelectionState | ((current: ThreadSelectionState) => ThreadSelectionState),
   ) => void;
   readonly onHasSelectableThreadsChange?: (hasSelectableThreads: boolean) => void;
+  readonly onListedProjectFoldersChange?: (folderKeys: ReadonlyArray<string>) => void;
   readonly bulkActions: BulkThreadListHandlers;
   readonly onOpenThread: OpenThread;
   readonly projects: ReadonlyArray<EnvironmentProject>;
@@ -488,6 +489,7 @@ export function HomeScreen(props: HomeScreenProps) {
     toggleSnoozedShelf,
     toggleWorkingShelf,
     toggleProjectFolder,
+    projectFolderCollapse,
   } = useThreadListShelfPreferences();
   const [readListedThreadGroups] = useState(createListedThreadGroupsCache);
   const listedThreadGroups = readListedThreadGroups(props.threads);
@@ -603,6 +605,14 @@ export function HomeScreen(props: HomeScreenProps) {
   useEffect(() => {
     onHasSelectableThreadsChange?.(hasVisibleThreads);
   }, [hasVisibleThreads, onHasSelectableThreadsChange]);
+  const { onListedProjectFoldersChange } = props;
+  const listedFolderKeys = threadListLayout.projectFolders?.map((folder) => folder.key) ?? [];
+  // A string, so a layout rebuild that lists the same folders does not re-render the route.
+  const listedFoldersJson = JSON.stringify(listedFolderKeys);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- mirrors the listed project folders up to HomeRouteScreen's Android header filter menu
+  useEffect(() => {
+    onListedProjectFoldersChange?.(JSON.parse(listedFoldersJson) as string[]);
+  }, [listedFoldersJson, onListedProjectFoldersChange]);
   const {
     selectionMode,
     selectedThreadKeys,
@@ -1071,6 +1081,7 @@ export function HomeScreen(props: HomeScreenProps) {
           selectedProjectKey={props.selectedProjectKey}
           onEnvironmentChange={props.onEnvironmentChange}
           onProjectChange={props.onProjectChange}
+          projectFolderCollapse={projectFolderCollapse(listedFolderKeys)}
           selectionActive={selectionMode}
           onToggleSelectionMode={
             visibleThreads.length > 0 || selectionMode

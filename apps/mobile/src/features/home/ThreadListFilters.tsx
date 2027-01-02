@@ -5,9 +5,11 @@ import { Chip } from "../../components/ui/Chip";
 import { ListFilterMenu } from "../layout/workspace/ListFilterMenu";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type {
-  HomeListFilterMenuEnvironment,
-  HomeListFilterMenuProject,
+import {
+  PROJECT_FOLDER_COLLAPSE_SYMBOLS,
+  type HomeListFilterMenuEnvironment,
+  type HomeListFilterMenuProject,
+  type HomeListProjectFolderCollapse,
 } from "./home-list-filter-menu";
 
 export function ThreadListFilters(props: {
@@ -17,6 +19,7 @@ export function ThreadListFilters(props: {
   readonly selectedProjectKey: string | null;
   readonly onEnvironmentChange: (environmentId: EnvironmentId | null) => void;
   readonly onProjectChange: (projectKey: string | null) => void;
+  readonly projectFolderCollapse?: HomeListProjectFolderCollapse | undefined;
   readonly selectionActive?: boolean;
   readonly onToggleSelectionMode?: () => void;
   /** List padding the scroller bleeds through so pills start where row content does. */
@@ -106,6 +109,19 @@ export function ThreadListFilters(props: {
         >
           <SymbolView name="xmark.circle.fill" size={18} tintColorClassName="accent-icon-muted" />
         </Pressable>
+      ) : null}
+      {props.projectFolderCollapse ? (
+        <Chip
+          label={
+            props.projectFolderCollapse.action === "collapse"
+              ? gt`Collapse all projects`
+              : gt`Expand all projects`
+          }
+          icon={PROJECT_FOLDER_COLLAPSE_SYMBOLS[props.projectFolderCollapse.action]}
+          glass
+          colorScheme={themeAppearance}
+          onPress={props.projectFolderCollapse.onPress}
+        />
       ) : null}
       {props.onToggleSelectionMode ? (
         <Chip
