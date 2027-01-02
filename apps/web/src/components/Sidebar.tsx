@@ -588,6 +588,7 @@ function useSidebarThreads(input: {
   readonly keepEmptyFolders: (group: SidebarProjectSnapshot) => boolean;
   // Set while the sidebar lists only the threads that need attention, in place of its sections.
   readonly attentionKeys: ReadonlySet<string> | null;
+  readonly snoozeWakeClock: number;
 }) {
   const {
     projectScopeKey,
@@ -602,6 +603,7 @@ function useSidebarThreads(input: {
     folderGroups,
     keepEmptyFolders: keepEmpty,
     attentionKeys,
+    snoozeWakeClock,
   } = input;
   const shelfRouteThreadKey = routeRowThreadKey === departingThreadKey ? null : routeRowThreadKey;
   // Folders already separate the work, so boring mode has no Working shelf.
@@ -611,8 +613,6 @@ function useSidebarThreads(input: {
     inboxReturns.subscribe,
     inboxReturns.getSnapshot,
   );
-  // Minute-quantized clocks would delay second-precise snooze wakes by up to a minute.
-  const snoozeWakeClock = useSnoozeWakeClock(threads);
   const [settledShelfExpanded, setSettledShelfExpanded] = useLocalStorage(
     SETTLED_SHELF_EXPANDED_KEY,
     false,
@@ -1326,10 +1326,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       thread.lastVisitedAt,
       threadLastVisitedAtById[threadShellKey(thread)],
     );
+  // Minute-quantized clocks would delay second-precise snooze wakes by up to a minute.
+  const snoozeWakeClock = useSnoozeWakeClock(listedThreads);
+  const snoozeWakeNow = new Date(snoozeWakeClock).toISOString();
   const attentionThreads = resolveAttentionThreads({
     threads: listedThreads,
     delegatedUnderParent,
     lastVisitedAt: lastVisitedAtOf,
+    now: snoozeWakeNow,
   });
   const routeRowThreadKey =
     routeThreadRef === null
@@ -1684,6 +1688,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     keepEmptyFolders: (group) =>
       filteredProjectGroups.length > 0 || (group.pinned && !group.archived),
     attentionKeys: listedAttentionKeys,
+    snoozeWakeClock,
   });
   // Folders and the attention list own their order, so nothing sorts in the list.
   const hasFixedOrder = projectFolders !== null || attentionOnly;
@@ -4703,6 +4708,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   // Subagent threads report through their parent row.
                   isListed: (thread) => !delegatedUnderParent.has(threadShellKey(thread)),
                   lastVisitedAt: lastVisitedAtOf,
+                  now: snoozeWakeNow,
                 })
           }
           attentionBadge={resolveProfileBadges({
@@ -4711,6 +4717,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             threads: attentionThreads,
             isListed: () => true,
             lastVisitedAt: lastVisitedAtOf,
+            now: snoozeWakeNow,
           }).get(null)}
           projectFilterKeys={projectFilterKeys}
           onClearProjectFilter={() => setProjectFilterKeys([])}

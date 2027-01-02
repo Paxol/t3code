@@ -3,7 +3,11 @@ import {
   filterVisibleThreadListThreads,
   isSentToAttention,
 } from "@t3tools/client-runtime/state/thread-list";
-import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
+import {
+  effectiveSnoozed,
+  isThreadWokeUnseen,
+  threadWokeAt,
+} from "@t3tools/client-runtime/state/thread-settled";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { msg, part, plural, useGT, useMessages } from "gt-react";
@@ -140,34 +144,48 @@ const BADGE_KIND_BY_LABEL = new Map<string, BadgeKind>([
 const BADGE_RANK: Record<BadgeKind, number> = { attention: 4, failed: 3, done: 2, working: 1 };
 
 const SENT_TO_ATTENTION_DOT = { dotClass: "bg-amber-500 dark:bg-amber-300/90", pulse: false };
+const WOKE_DOT = { dotClass: "bg-info", pulse: false };
 
 function resolveThreadBadge(
   thread: EnvironmentThreadShell,
   lastVisitedAt: string | null | undefined,
+  now: string,
 ) {
   const pill = resolveThreadStatusPill({ thread: { ...thread, lastVisitedAt } });
   const kind = pill ? BADGE_KIND_BY_LABEL.get(pill.label) : undefined;
   if ((kind === undefined || kind === "working") && isSentToAttention(thread)) {
     return { pill: SENT_TO_ATTENTION_DOT, kind: "attention" as const };
   }
+  // Like the row, which shows Woke only while the thread has no more urgent status.
+  const woke =
+    pill === null &&
+    isThreadWokeUnseen({
+      wokeAt: threadWokeAt(thread, { now }),
+      settled: thread.settledOverride === "settled",
+      lastVisitedAt,
+      latestRunCompletedAt: null,
+    });
+  if (woke) return { pill: WOKE_DOT, kind: "attention" as const };
   return pill && kind ? { pill, kind } : null;
 }
 
 /**
- * The threads waiting on the user in any project: a request, a failure, a finished run they have
- * not opened, or one they sent here themselves. Settled and snoozed threads are already dealt with.
+ * The threads waiting on the user in any project: a request, a failure, a finished run or a snooze
+ * wake they have not opened, or one they sent here themselves. Settled and snoozed threads are
+ * already dealt with.
  */
 export function resolveAttentionThreads(input: {
   readonly threads: readonly EnvironmentThreadShell[];
   readonly delegatedUnderParent: ReadonlySet<string>;
   readonly lastVisitedAt: (thread: EnvironmentThreadShell) => string | null | undefined;
+  readonly now: string;
 }): readonly EnvironmentThreadShell[] {
-  const now = new Date().toISOString();
+  const { now } = input;
   return filterVisibleThreadListThreads(input.threads, {
     delegatedUnderParent: input.delegatedUnderParent,
   }).filter((thread) => {
     if (thread.settledOverride === "settled" || effectiveSnoozed(thread, { now })) return false;
-    const badge = resolveThreadBadge(thread, input.lastVisitedAt(thread));
+    const badge = resolveThreadBadge(thread, input.lastVisitedAt(thread), now);
     return badge !== null && badge.kind !== "working";
   });
 }
@@ -182,6 +200,7 @@ export function resolveProfileBadges(input: {
   readonly threads: readonly EnvironmentThreadShell[];
   readonly isListed: (thread: EnvironmentThreadShell) => boolean;
   readonly lastVisitedAt: (thread: EnvironmentThreadShell) => string | null | undefined;
+  readonly now: string;
 }): ReadonlyMap<string | null, ProfileBadge> {
   const groupKeyByProject = new Map<string, string>();
   for (const group of input.projectGroups) {
@@ -211,11 +230,11 @@ export function resolveProfileBadges(input: {
     }
     tallies.set(key, tally);
   };
-  const now = new Date().toISOString();
+  const { now } = input;
   for (const thread of input.threads) {
     if (thread.archivedAt !== null || !input.isListed(thread)) continue;
     if (effectiveSnoozed(thread, { now })) continue;
-    const badge = resolveThreadBadge(thread, input.lastVisitedAt(thread));
+    const badge = resolveThreadBadge(thread, input.lastVisitedAt(thread), now);
     if (badge === null) continue;
     const { kind, pill } = badge;
     add(null, kind, pill);

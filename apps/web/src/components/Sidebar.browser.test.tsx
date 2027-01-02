@@ -368,6 +368,8 @@ it.each([{ boring: false }, { boring: true }])(
   "lists threads that need attention across projects by last activity, boring=$boring",
   async ({ boring }) => {
     using stack = new DisposableStack();
+    const mountedAt = Date.parse("2026-01-10T00:00:00.000Z");
+    using clock = vi.spyOn(Date, "now").mockReturnValue(mountedAt);
     const ui = useUiStateStore.getState();
     const profiles = useSidebarProfilesStore.getState();
     const settings = getClientSettings();
@@ -457,6 +459,24 @@ it.each([{ boring: false }, { boring: true }])(
     await expect.poll(listed).toEqual(["local:thread-1", "local:thread-2", "local:thread-0"]);
     // An open thread that needs nothing is not listed.
     await open(threads[3]!);
+    await expect.poll(listed).toEqual(["local:thread-1", "local:thread-0"]);
+    // A snoozed thread joins at its wake time, without any update, and leaves once dismissed.
+    const snoozed = ran(web, 6, "2026-01-01T06:00:00.000Z", {
+      lastVisitedAt: seen,
+      snoozedAt: seen,
+      snoozedUntil: new Date(mountedAt + 1).toISOString(),
+    });
+    const rest = [threads[0]!, threads[1]!, threads[3]!];
+    vi.mocked(useQuietThreadShells).mockReturnValue([...rest, snoozed]);
+    await screen.rerender(sidebar());
+    expect(listed()).toEqual(["local:thread-1", "local:thread-0"]);
+    clock.mockReturnValue(mountedAt + 1);
+    await expect.poll(listed).toEqual(["local:thread-1", "local:thread-0", "local:thread-6"]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([
+      ...rest,
+      { ...snoozed, lastVisitedAt: snoozed.snoozedUntil },
+    ]);
+    await screen.rerender(sidebar());
     await expect.poll(listed).toEqual(["local:thread-1", "local:thread-0"]);
 
     await userEvent.click(screen.getByRole("button", { name: "All projects", exact: true }));
